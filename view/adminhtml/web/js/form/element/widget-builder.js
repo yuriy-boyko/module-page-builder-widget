@@ -149,7 +149,7 @@ define([
                     result = {widget_type: widgetData.type, values: {}};
 
                     while ((match = regex.exec(response.widgetData)) !== null) {
-                        result.values[match[1]] = match[2];
+                        result.values[match[1]] = self.decodeDirectiveValue(match[2]);
                     }
 
                     contentSettings = registry.get(this.parentName + '.content_settings');
@@ -176,6 +176,25 @@ define([
                 }.bind(this));
 
             return deferred.promise();
+        },
+
+        /**
+         * A parameter value read back from the widget directive. Magento url-encodes values that contain reserved
+         * characters ({ or }) and its directive parser url-decodes every parameter, so the form must do the same to show
+         * the value as it was entered.
+         *
+         * @param {String} value
+         * @returns {String}
+         */
+        decodeDirectiveValue: function (value) {
+            if (value.indexOf('%') === -1) {
+                return value;
+            }
+            try {
+                return decodeURIComponent(value);
+            } catch (e) {
+                return value;
+            }
         },
 
         getWidgetData: function () {

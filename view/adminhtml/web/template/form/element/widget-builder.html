@@ -28,6 +28,10 @@
         </div>
     </div>
 
+    <div class="message message-error error widget-error-message" role="alert" data-bind="visible: errorMessage">
+        <div data-bind="text: errorMessage"></div>
+    </div>
+
     <div class="widget-form-content" data-bind="visible: saveIsAvailable">
         <form data-bind="html: widgetHtmlForm, attr: { id: 'widgetForm' + uid }"></form>
     </div>

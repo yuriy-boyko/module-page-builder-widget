@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+### Fixed
+- Keep the widget when its preview cannot be rendered: a widget without a `previewTemplates` mapping could not be saved in the CMS Widget element (#23, #24 by @lucafuser)
+- A select with a `source_model` was always saved with its first option (#25, #26 by @lucafuser)
+- The widget form is serialized like a browser submit: with two fields of the same name the last one wins, unchecked checkboxes/radios and disabled fields are left out (#27, #28 by @lucafuser)
+- A value containing `{` or `}` was shown url-encoded when the element was opened again (Magento url-encodes such values in the directive)
+- Errors of the CMS Widget form (for example a widget that can't be built) are now shown in the form instead of the save silently doing nothing
+- Previews of widgets without `previewJs` contained an empty `x-magento-init` script; the preview assets are always rendered through the secure HTML renderer
+- XML comments inside `previewTemplates` or `previewBlockArguments` broke the widget configuration
+- README: closing tag of the `previewJs` example, and the `previewAssets` note moved to the `previewJs` section
+
 # 1.5.0 - 2026-05-14
 ### Added
 - Declare PHP 8.5 compatibility in composer.json (now explicitly supports PHP 8.1 through 8.5)

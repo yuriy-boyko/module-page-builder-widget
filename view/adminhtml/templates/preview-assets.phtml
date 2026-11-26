@@ -1,28 +1,29 @@
 <?php
 use MageOS\PageBuilderWidget\Block\Adminhtml\Widget\PreviewAssets;
-/** @var PreviewAssets $block */
+use Magento\Framework\View\Helper\SecureHtmlRenderer;
 
-$blockJs = $block->getData('js');
+/** @var PreviewAssets $block */
+/** @var SecureHtmlRenderer|null $secureRenderer */
+
+$blockCss = (string)$block->getData('css');
+$blockJs = (string)$block->getData('js');
 ?>
-<?php if (!empty($block->getData('css'))): ?>
-<link href="<?= $block->escapeUrl($block->getAssetUrl($block->getData('css'))); ?>" rel="stylesheet" type="text/css" media="all" />
+<?php if ($blockCss !== ''): ?>
+<link href="<?= $block->escapeUrl($block->getAssetUrl($blockCss)); ?>" rel="stylesheet" type="text/css" media="all" />
 <?php endif; ?>
-<?php $xMagentoInitJsScript = <<<script
-    {
-        "*": {
-            "$blockJs": {}
-        }
-    }
-script; ?>
-<?php $inlineScript = <<<script
-    require('mage/apply/main').apply();
-script; ?>
-<?php if (isset($secureRenderer) && $secureRenderer instanceof \Magento\Framework\View\Helper\SecureHtmlRenderer): ?>
-    <?php if(!empty($block->getData('js'))): ?>
-    <?= /* @noEscape */ $secureRenderer->renderTag('script', ['type' => 'text/x-magento-init'], $xMagentoInitJsScript, false) ?>
-    <?= /* @noEscape */ $secureRenderer->renderTag('script', ['type' => 'text/javascript'], $inlineScript, false) ?>
+<?php if ($blockJs !== ''): ?>
+    <?php
+    $initScript = (string)json_encode(
+        ['*' => [$blockJs => new \stdClass()]],
+        JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES
+    );
+    $applyScript = "require('mage/apply/main').apply();";
+    ?>
+    <?php if (isset($secureRenderer) && $secureRenderer instanceof SecureHtmlRenderer): ?>
+        <?= /* @noEscape */ $secureRenderer->renderTag('script', ['type' => 'text/x-magento-init'], $initScript, false) ?>
+        <?= /* @noEscape */ $secureRenderer->renderTag('script', ['type' => 'text/javascript'], $applyScript, false) ?>
     <?php else: ?>
-        <script type="text/x-magento-init"><?= $xMagentoInitJsScript ?></script>
-        <script type="text/javascript"><?= $inlineScript ?></script>
-    <?php endif;?>
+        <script type="text/x-magento-init"><?= /* @noEscape */ $initScript ?></script>
+        <script type="text/javascript"><?= /* @noEscape */ $applyScript ?></script>
+    <?php endif; ?>
 <?php endif; ?>

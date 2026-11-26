@@ -74,7 +74,7 @@ class Converter extends \Magento\Widget\Model\Config\Converter implements \Magen
                     case 'previewTemplates':
                         /** @var $previewTemplate \DOMNode */
                         foreach ($widgetSubNode->childNodes as $previewTemplate) {
-                            if ($previewTemplate->nodeName === '#text') {
+                            if ($previewTemplate->nodeType !== XML_ELEMENT_NODE) {
                                 continue;
                             }
                             $subNodeAttributes = $previewTemplate->attributes;
@@ -85,7 +85,7 @@ class Converter extends \Magento\Widget\Model\Config\Converter implements \Magen
                     case 'previewBlockArguments':
                         /** @var $argument \DOMNode */
                         foreach ($widgetSubNode->childNodes as $argument) {
-                            if ($argument->nodeName === '#text') {
+                            if ($argument->nodeType !== XML_ELEMENT_NODE) {
                                 continue;
                             }
                             $subNodeAttributes = $argument->attributes;

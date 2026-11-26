@@ -95,9 +95,14 @@ Remember that mouse actions are not triggered on widgets preview elements so thi
         <previewTemplate name="Magento_CatalogWidget::product/widget/content/grid.phtml" xsi:type="string">MageOS_PageBuilderWidget::widget-preview/product/widget/content/grid.phtml</previewTemplate>
     </previewTemplates>
     ...
-    <previewJs>MageOS_PageBuilderWidget/js/my-widget-preview-js-file</previewJS>
+    <previewJs>MageOS_PageBuilderWidget/js/my-widget-preview-js-file</previewJs>
     ...
 </widget>
+```
+
+ATTENTION: Remember to place this php snippet inside your phtml preview file for js inclusion (the same snippet as for previewCss):
+```
+<?= $block->getChildHtml("previewAssets"); ?>
 ```
 
 #### previewBlock XML node
@@ -112,10 +117,6 @@ You can specify this new PHP class in this node and it will be used replacing th
     <previewBlock>MageOS\PageBuilderWidget\Block\Adminhtml\Widget\Preview\ProductsList</previewBlock>
     ...
 </widget>
-```
-ATTENTION: Remember to place this php snippet inside your phtml preview file for js inclusion:
-```
-<?= $block->getChildHtml("previewAssets"); ?>
 ```
 
 #### previewBlockArguments XML node
