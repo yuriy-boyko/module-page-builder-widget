@@ -9,8 +9,7 @@ use Magento\Widget\Block\BlockInterface;
 use Magento\Framework\View\Asset\Repository;
 
 /**
- * Class Accordion
- * @package Dadolun\RepeatableWidget\Block\Widget
+ * Adds the previewCss / previewJs of a widget (widget.xml) to its Page Builder preview.
  */
 class PreviewAssets extends Template implements BlockInterface
 {

@@ -19,6 +19,8 @@ define([
         }],
         preview: null,
         errorMessage: null,
+        formWidgetCode: null,
+        optionsRequest: null,
         selectedWidgetCode: '',
         saveIsAvailable: false,
         selectedWidgetDescription: '',
@@ -248,41 +250,76 @@ define([
         },
 
         renderWidgetBuilder: function () {
+            this.formWidgetCode = null;
+            this.optionsRequest = null;
             if (_.isEmpty(this.value())) {
                 this.renderWidgetSelect();
             } else {
                 let decodedValue = JSON.parse(registry.get(this.parentName + '.content_settings').value());
+
                 this.renderWidgetSelect(decodedValue.code);
-                $('body').trigger('processStart');
-                let requestData = $.extend(true, {}, this.requestData);
-                requestData.data.widget = decodedValue["data"];
-                $.ajax(objectUtils.nested(Config.getConfig(), this.formUrlConfigPath), requestData)
-                    .always(function () {
-                        $('body').trigger('processStop');
-                        this.errorMessage(null);
-                    }.bind(this))
-                    .done(function (response) {
-                        this.widgetHtmlForm(response);
-                    }.bind(this))
-                    .fail(function () {
-                        this.errorMessage(this.messages.UNKOWN_ERROR);
-                    }.bind(this));
+                this.loadWidgetForm(decodedValue.code, decodedValue.data);
             }
         },
 
+        /**
+         * Loads the options form of a widget, once per selected widget: re-opening an element selects its widget type
+         * again (through the type list and the select binding), which must not reload the form and drop the edits made
+         * meanwhile.
+         *
+         * @param {String} widgetCode
+         * @param {String} widgetJson {"widget_type": ..., "values": {...}}
+         */
+        loadWidgetForm: function (widgetCode, widgetJson) {
+            let requestData;
+
+            if (this.formWidgetCode === widgetCode) {
+                return;
+            }
+            this.formWidgetCode = widgetCode;
+            requestData = $.extend(true, {}, this.requestData);
+            requestData.data.widget = widgetJson;
+
+            $('body').trigger('processStart');
+            $.ajax(objectUtils.nested(Config.getConfig(), this.formUrlConfigPath), requestData)
+                .always(function () {
+                    $('body').trigger('processStop');
+                }.bind(this))
+                .done(function (response) {
+                    if (this.formWidgetCode === widgetCode) {
+                        this.errorMessage(null);
+                        this.widgetHtmlForm(response);
+                    }
+                }.bind(this))
+                .fail(function () {
+                    if (this.formWidgetCode === widgetCode) {
+                        this.formWidgetCode = null;
+                        this.errorMessage(this.messages.UNKOWN_ERROR);
+                    }
+                }.bind(this));
+        },
+
         renderWidgetSelect: function (value = '') {
-            let self = this;
+            let self = this,
+                loading = this.optionsRequest !== null && this.optionsRequest.state() === 'pending';
+
+            if (!loading) {
+                // set before selectedWidgetCode, whose subscription calls this method again
+                this.optionsRequest = $.Deferred();
+            }
             if (_.isEmpty(value)) {
                 this.saveIsAvailable(false);
             } else {
                 this.saveIsAvailable(true);
                 this.selectedWidgetCode(value);
             }
+            if (loading) {
+                return;
+            }
             $('body').trigger('processStart');
             $.ajax(objectUtils.nested(Config.getConfig(), this.dataUrlConfigPath), this.requestData)
                 .always(function () {
                     $('body').trigger('processStop');
-                    this.errorMessage(null);
                 }.bind(this))
                 .done(function (response) {
                     if (!_.isArray(response) || response.error) {
@@ -293,6 +330,8 @@ define([
                             'description': ''
                         }]);
                         this.errorMessage(this.messages.UNKOWN_ERROR);
+
+                        return;
                     }
                     _.each(response, function(item, index) {
                         response[index].selected = false;
@@ -308,6 +347,11 @@ define([
                         }
                     });
                     this.chooserOptions(response);
+                    // rendering the options resets the select to its first option: select the widget again (the
+                    // options form of the same widget is not loaded again, see loadWidgetForm)
+                    if (!_.isEmpty(value) && value !== $t('-- Please Select --') && this.selectedWidgetCode() !== value) {
+                        this.selectedWidgetCode(value);
+                    }
                 }.bind(this))
                 .fail(function () {
                     this.chooserOptions([{
@@ -317,6 +361,9 @@ define([
                         'description': ''
                     }]);
                     this.errorMessage(this.messages.UNKOWN_ERROR);
+                }.bind(this))
+                .always(function () {
+                    this.optionsRequest.resolve();
                 }.bind(this));
         },
 
@@ -346,31 +393,17 @@ define([
             });
             if (selectedWidget === null) {
                 this.selectedWidgetDescription('');
-            } else {
-                let requestData = $.extend(true, {}, this.requestData);
-                requestData.data.widget = selectedWidget;
-                if (this.value() !== "") {
-                    let currentValue = JSON.parse(registry.get(this.parentName + '.content_settings').value());
 
-                    $('body').trigger('processStart');
-                    if (currentValue["code"] !== widgetCode) {
-                        requestData.data.widget = selectedWidget;
-                    } else {
-                        requestData.data.widget = currentValue["data"];
-                    }
-                }
-                $.ajax(objectUtils.nested(Config.getConfig(), this.formUrlConfigPath), requestData)
-                    .always(function () {
-                        $('body').trigger('processStop');
-                        this.errorMessage(null);
-                    }.bind(this))
-                    .done(function (response) {
-                        self.widgetHtmlForm(response);
-                    }.bind(this))
-                    .fail(function () {
-                        this.errorMessage(this.messages.UNKOWN_ERROR);
-                    }.bind(this));
+                return;
             }
+            if (this.value() !== '') {
+                let currentValue = JSON.parse(registry.get(this.parentName + '.content_settings').value());
+
+                if (currentValue["code"] === widgetCode) {
+                    selectedWidget = currentValue["data"];
+                }
+            }
+            this.loadWidgetForm(widgetCode, selectedWidget);
         }
     });
 });

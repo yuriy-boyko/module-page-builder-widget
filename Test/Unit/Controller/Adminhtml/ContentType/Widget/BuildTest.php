@@ -79,4 +79,14 @@ class BuildTest extends TestCase
         $this->assertStringNotContainsString('<script', $params['title']);
         $this->assertStringNotContainsString('alert', $params['title']);
     }
+
+    /**
+     * A value with braces is url-encoded in the directive and url-decoded by the parser: its quotes must be entities.
+     */
+    public function testTextParametersAreEscapedOnceForTheDirective(): void
+    {
+        $params = $this->build->sanitizeWidgetParams(['title' => '{x} "q" & &amp;'], $this->widgetConfig());
+
+        $this->assertSame('{x} &quot;q&quot; &amp; &amp;', $params['title']);
+    }
 }

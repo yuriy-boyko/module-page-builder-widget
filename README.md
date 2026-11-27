@@ -17,6 +17,17 @@ If supported, the page builder will show widget content inside stage preview.
 
 ## 🔌 How it works
 
+### Parameter values
+
+The CMS Widget element stores a standard `{{widget ...}}` directive, built by Magento (`Widget::getWidgetDeclaration()`),
+so a widget gets its parameters as it does when it is placed in any other CMS content: text values are HTML-escaped once
+(`Tom &amp; Jerry`). Print them with `$escaper->escapeHtml()` as usual; it doesn't encode an existing entity again, so
+"Tom & Jerry" is shown as typed. `<script>` blocks are removed from text values when the element is saved.
+
+The element stores the directive as the text of its `<div>`, which Page Builder HTML-encodes once more. The storefront
+removes that layer before the CMS filter reads the directive. Earlier versions didn't, so their widgets got
+`Tom &amp;amp; Jerry`; saved content is not rewritten, it renders correctly with this version.
+
 ### Widget Preview assignment
 
 In order to create a widget preview you must create a new widget.xml file inside your module changing Magento_Widget xsd file inside "xsi:noNamespaceSchemaLocation" attribute of "widget" xml node.

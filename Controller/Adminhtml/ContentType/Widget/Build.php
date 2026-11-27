@@ -343,6 +343,9 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
         }
         $stripped = preg_replace(self::SCRIPT_REPLACE_REGEX, '', $value);
 
+        // Escaped once, as Magento escapes values without braces for the directive (its escaping doesn't encode an
+        // entity again). Values with braces are url-encoded by Magento instead, and the directive parser url-decodes
+        // them: an unescaped quote would end the parameter there.
         return $this->escaper->escapeHtml($stripped ?? '');
     }
 }

@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Errors of the CMS Widget form (for example a widget that can't be built) are now shown in the form instead of the save silently doing nothing
 - Previews of widgets without `previewJs` contained an empty `x-magento-init` script; the preview assets are always rendered through the secure HTML renderer
 - XML comments inside `previewTemplates` or `previewBlockArguments` broke the widget configuration
+- Text values reached the widget escaped twice, so a template printing them with `escapeHtml()` showed `Tom &amp; Jerry` for "Tom & Jerry": the element stores the directive as the text of its div, which Page Builder HTML-encodes once more, and the CMS filter passed that layer on. The storefront now removes it before the directive is read, so the widget gets its values escaped once, like a widget instance of Magento itself. Saved content is not changed; elements saved before this version render correctly as well.
+- Re-opening a CMS Widget element loaded its options form twice (and the widget type list twice); edits made before the second load were lost
+- The CMS Widget form was labelled "Text"; the `Metadata` controller declares `HttpPostActionInterface`
 - README: closing tag of the `previewJs` example, and the `previewAssets` note moved to the `previewJs` section
 
 # 1.5.0 - 2026-05-14

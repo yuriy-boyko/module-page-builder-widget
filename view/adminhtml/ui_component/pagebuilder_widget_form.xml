@@ -4,7 +4,7 @@
         <item name="js_config" xsi:type="array">
             <item name="provider" xsi:type="string">pagebuilder_widget_form.pagebuilder_widget_form_data_source</item>
         </item>
-        <item name="label" xsi:type="string" translate="true">Text</item>
+        <item name="label" xsi:type="string" translate="true">CMS Widget</item>
     </argument>
     <settings>
         <deps>

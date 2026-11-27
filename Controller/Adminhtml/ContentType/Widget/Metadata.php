@@ -4,11 +4,15 @@ declare(strict_types=1);
 namespace MageOS\PageBuilderWidget\Controller\Adminhtml\ContentType\Widget;
 
 use Magento\Backend\App\Action\Context;
+use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\Controller\ResultFactory;
 use Magento\Framework\Registry;
 use Magento\Widget\Model\WidgetFactory;
 
-class Metadata extends \Magento\Backend\App\AbstractAction
+/**
+ * The widget types for the CMS Widget element (requested with POST by widget-builder.js).
+ */
+class Metadata extends \Magento\Backend\App\AbstractAction implements HttpPostActionInterface
 {
     /**
      * {@inheritdoc}
