@@ -66,7 +66,7 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
         $params['pagebuilder_widget_directive'] = '1';
         $params = $this->sanitizeWidgetParams($params, $widgetConfig);
 
-        $widgetDeclaration = $this->widget->getWidgetDeclaration($type, $params, true);
+        $widgetDeclaration = $this->widget->getWidgetDeclaration($type, $this->encodeDirectiveParams($params), true);
         $widgetData = $widgetDeclaration;
         $templateParam = $widgetConfig["parameters"]["template"] ?? null;
         $widgetTemplate = $params["template"] ?? ($templateParam["value"] ?? null);
@@ -251,6 +251,29 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
                     break;
             }
         }
+        return $params;
+    }
+
+    /**
+     * Url-encode the text values that have both braces and a line break
+     *
+     * Magento does this for every value with braces, but a plugin that replaces getWidgetDeclaration() can leave it out
+     * for values with a line break: the `}}` of a value would then end the directive. Magento leaves an encoded value
+     * as it is, so the directive is the same either way.
+     *
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
+    public function encodeDirectiveParams(array $params): array
+    {
+        foreach ($params as $name => $value) {
+            if ($name !== 'conditions' && is_string($value)
+                && str_contains($value, "\n") && strpbrk($value, '{}') !== false
+            ) {
+                $params[$name] = rawurlencode($value);
+            }
+        }
+
         return $params;
     }
 

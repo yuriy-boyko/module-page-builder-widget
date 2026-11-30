@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Re-opening a CMS Widget element loaded its options form twice (and the widget type list twice); edits made before the second load were lost
 - The CMS Widget form was labelled "Text"; the `Metadata` controller declares `HttpPostActionInterface`
 - With Hyvä Widgets installed no CMS Widget element could be saved (`TypeError: trim(): Argument #1 ($string) must be of type string, true given`): the `pagebuilder_widget_directive` parameter is now a string
+- With Hyvä Widgets installed a text or WYSIWYG value with a line break and braces broke the widget: `{{media url="..."}}` lost the image and the text after it, `}}` removed the widget from the page. Such values are now url-encoded before the directive is built, as Magento itself stores them (the directive doesn't change without Hyvä Widgets). Elements that are already broken must be saved again.
 - README: closing tag of the `previewJs` example, and the `previewAssets` note moved to the `previewJs` section
 
 # 1.5.0 - 2026-05-14
