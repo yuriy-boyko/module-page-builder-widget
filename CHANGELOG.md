@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Text values reached the widget escaped twice, so a template printing them with `escapeHtml()` showed `Tom &amp; Jerry` for "Tom & Jerry": the element stores the directive as the text of its div, which Page Builder HTML-encodes once more, and the CMS filter passed that layer on. The storefront now removes it before the directive is read, so the widget gets its values escaped once, like a widget instance of Magento itself. Saved content is not changed; elements saved before this version render correctly as well.
 - Re-opening a CMS Widget element loaded its options form twice (and the widget type list twice); edits made before the second load were lost
 - The CMS Widget form was labelled "Text"; the `Metadata` controller declares `HttpPostActionInterface`
+- With Hyvä Widgets installed no CMS Widget element could be saved (`TypeError: trim(): Argument #1 ($string) must be of type string, true given`): the `pagebuilder_widget_directive` parameter is now a string
 - README: closing tag of the `previewJs` example, and the `previewAssets` note moved to the `previewJs` section
 
 # 1.5.0 - 2026-05-14

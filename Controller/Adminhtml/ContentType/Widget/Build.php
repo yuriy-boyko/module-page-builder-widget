@@ -62,7 +62,8 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
         }
         $params = $this->getRequest()->getPost('parameters', []);
         $widgetConfig = $this->widget->getConfigAsObject($type);
-        $params['pagebuilder_widget_directive'] = true;
+        // a string like every posted parameter: plugins of getWidgetDeclaration() can be strict about the type
+        $params['pagebuilder_widget_directive'] = '1';
         $params = $this->sanitizeWidgetParams($params, $widgetConfig);
 
         $widgetDeclaration = $this->widget->getWidgetDeclaration($type, $params, true);
