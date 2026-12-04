@@ -89,28 +89,4 @@ class BuildTest extends TestCase
 
         $this->assertSame('{x} &quot;q&quot; &amp; &amp;', $params['title']);
     }
-
-    public function testMultiLineTextWithBracesIsUrlEncodedForTheDirective(): void
-    {
-        $value = "<p>{{media url=&quot;a.jpg&quot;}}</p>\r\n<p>100% &amp; more</p>";
-
-        $encoded = $this->build->encodeDirectiveParams(['text' => $value])['text'];
-
-        $this->assertDoesNotMatchRegularExpression('/[{}\r\n"]/', $encoded);
-        $this->assertSame($value, rawurldecode($encoded));
-    }
-
-    public function testOtherParametersAreLeftToMagento(): void
-    {
-        $params = [
-            'lines' => "one\ntwo &quot;q&quot; 50%",
-            'braces' => '{{one}} line',
-            'rows' => [['text' => "{a}\nb"]],
-            'conditions' => "{a}\nb",
-            'number' => 1,
-            'empty' => null,
-        ];
-
-        $this->assertSame($params, $this->build->encodeDirectiveParams($params));
-    }
 }

@@ -28,6 +28,23 @@ The element stores the directive as the text of its `<div>`, which Page Builder 
 removes that layer before the CMS filter reads the directive. Earlier versions didn't, so their widgets got
 `Tom &amp;amp; Jerry`; saved content is not rewritten, it renders correctly with this version.
 
+#### Values Magento's directive parser would change
+
+Magento url-decodes the parameters of a `{{widget}}` directive before it reads them, and url-encodes only values with
+`{` or `}`, without escaping them. So a `%` sequence was decoded (`100%25` showed as `100%`, a link lost its `%20`), and
+a `"` in a value with braces ended the value. With the Hyvä Widgets module installed, a value with a line break also
+had its `"` changed to `'`, and a `}}` in it ended the directive.
+
+The module url-encodes every text value with braces, `%` or a line break, after escaping it the way Magento escapes the
+other values (`Plugin\EncodeWidgetDirectiveValues`, a plugin on `Widget::getWidgetDeclaration()`). The widget receives
+such a value like any other: HTML-escaped once. This applies to the CMS Widget element and to widgets inserted with the
+editor's "Insert Widget" button, in every editor. Content saved before is not changed until the widget is saved again.
+
+When a widget is opened again with "Insert Widget", Magento's dialog read each value up to the next `"`: Page Builder
+writes the quotes of a value as `\"` while the content is edited, so a value with a quote was cut there, and saving the
+dialog stored it cut. The module reads the values itself (a mixin of `mage/adminhtml/wysiwyg/widget`) and decodes the
+url-encoded ones, so the form shows them as entered.
+
 ### Widget Preview assignment
 
 In order to create a widget preview you must create a new widget.xml file inside your module changing Magento_Widget xsd file inside "xsi:noNamespaceSchemaLocation" attribute of "widget" xml node.
