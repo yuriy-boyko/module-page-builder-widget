@@ -5,9 +5,8 @@ define([
     'Magento_Ui/js/form/element/abstract',
     'Magento_PageBuilder/js/config',
     'mage/translate',
-    'mage/utils/objects',
-    'uiRegistry'
-], function ($, _, ko, Abstract, Config, $t, objectUtils, registry) {
+    'mage/utils/objects'
+], function ($, _, ko, Abstract, Config, $t, objectUtils) {
     'use strict';
 
     return Abstract.extend({
@@ -128,11 +127,6 @@ define([
                     $('body').trigger('processStop');
                 }.bind(this))
                 .done(function (response) {
-                    let contentSettings,
-                        regex,
-                        match,
-                        result;
-
                     if (
                         !response ||
                         _.isUndefined(response.widgetDeclaration) ||
@@ -147,27 +141,7 @@ define([
                     }
 
                     self.errorMessage(null);
-                    regex = /(\w+)="([^"]*)"/g;
-                    result = {widget_type: widgetData.type, values: {}};
-
-                    while ((match = regex.exec(response.widgetData)) !== null) {
-                        result.values[match[1]] = self.decodeDirectiveValue(match[2]);
-                    }
-
-                    contentSettings = registry.get(this.parentName + '.content_settings');
-                    if (!contentSettings) {
-                        self.errorMessage(this.messages.UNKOWN_ERROR);
-                        deferred.reject();
-
-                        return;
-                    }
-
-                    contentSettings.value(JSON.stringify({
-                        "data": JSON.stringify(result),
-                        "preview": response.widgetPreview,
-                        "code": self.selectedWidgetCode()
-                    }));
-
+                    // the directive is the only copy of the widget: the form reads its values back from it
                     self.value(response.widgetDeclaration);
                     deferred.resolve(response);
 
@@ -178,6 +152,25 @@ define([
                 }.bind(this));
 
             return deferred.promise();
+        },
+
+        /**
+         * The widget type and parameter values of a widget directive, in the format of the widget form request
+         *
+         * @param {String} directive
+         * @returns {{widget_type: String, values: Object}}
+         */
+        parseDirective: function (directive) {
+            let regex = /(\w+)="([^"]*)"/g,
+                result = {widget_type: '', values: {}},
+                match;
+
+            while ((match = regex.exec(directive || '')) !== null) {
+                result.values[match[1]] = this.decodeDirectiveValue(match[2]);
+            }
+            result.widget_type = result.values.type || '';
+
+            return result;
         },
 
         /**
@@ -255,10 +248,8 @@ define([
             if (_.isEmpty(this.value())) {
                 this.renderWidgetSelect();
             } else {
-                let decodedValue = JSON.parse(registry.get(this.parentName + '.content_settings').value());
-
-                this.renderWidgetSelect(decodedValue.code);
-                this.loadWidgetForm(decodedValue.code, decodedValue.data);
+                // the widget is selected (and its form loaded) once the widget list tells its code
+                this.renderWidgetSelect('', this.parseDirective(this.value()).widget_type);
             }
         },
 
@@ -299,7 +290,11 @@ define([
                 }.bind(this));
         },
 
-        renderWidgetSelect: function (value = '') {
+        /**
+         * @param {String} value code of the widget to select
+         * @param {String} type class of the widget to select, when its code is not known yet
+         */
+        renderWidgetSelect: function (value = '', type = '') {
             let self = this,
                 loading = this.optionsRequest !== null && this.optionsRequest.state() === 'pending';
 
@@ -332,6 +327,9 @@ define([
                         this.errorMessage(this.messages.UNKOWN_ERROR);
 
                         return;
+                    }
+                    if (_.isEmpty(value) && !_.isEmpty(type)) {
+                        value = (_.findWhere(response, {type: type}) || {code: ''}).code;
                     }
                     _.each(response, function(item, index) {
                         response[index].selected = false;
@@ -396,11 +394,11 @@ define([
 
                 return;
             }
-            if (this.value() !== '') {
-                let currentValue = JSON.parse(registry.get(this.parentName + '.content_settings').value());
+            if (!_.isEmpty(this.value())) {
+                let currentValue = this.parseDirective(this.value());
 
-                if (currentValue["code"] === widgetCode) {
-                    selectedWidget = currentValue["data"];
+                if (currentValue.widget_type === JSON.parse(selectedWidget).widget_type) {
+                    selectedWidget = JSON.stringify(currentValue);
                 }
             }
             this.loadWidgetForm(widgetCode, selectedWidget);

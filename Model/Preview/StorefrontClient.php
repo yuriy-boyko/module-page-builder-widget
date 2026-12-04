@@ -1,0 +1,99 @@
+<?php
+declare(strict_types=1);
+
+namespace MageOS\PageBuilderWidget\Model\Preview;
+
+use GuzzleHttp\ClientFactory;
+use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\UrlInterface;
+use Magento\Store\Api\Data\StoreInterface;
+use Magento\Store\Model\Store;
+use Psr\Log\LoggerInterface;
+
+/**
+ * Sends a preview batch from the admin to the storefront of a store view (signed, see RequestSigner) and returns the
+ * rendered previews. The storefront renders them as a genuine storefront request: its URLs, its configuration and
+ * its caches.
+ */
+class StorefrontClient
+{
+    public const PATH = 'pagebuilderwidget/preview/render';
+    public const XML_PATH_INTERNAL_URL = 'cms/pagebuilder_widget/preview_internal_url';
+    public const XML_PATH_TIMEOUT = 'cms/pagebuilder_widget/preview_timeout';
+
+    public function __construct(
+        private readonly ClientFactory $clientFactory,
+        private readonly RequestSigner $signer,
+        private readonly ResponseParser $parser,
+        private readonly ScopeConfigInterface $scopeConfig,
+        private readonly LoggerInterface $logger
+    ) {
+    }
+
+    /**
+     * @param array<string, string> $directives widget directives by preview id
+     * @return array{head: string, body_class: string, base_url: string, items: array<string, mixed>}
+     * @throws LocalizedException when the storefront can't be reached or answers with something else
+     */
+    public function render(StoreInterface $store, int $themeId, array $directives): array
+    {
+        /** @var Store $store */
+        $baseUrl = (string)$store->getBaseUrl(UrlInterface::URL_TYPE_LINK, true);
+        [$url, $headers] = $this->getTarget($baseUrl . self::PATH);
+        $body = $this->signer->createBody([
+            'store_id' => (int)$store->getId(),
+            'theme_id' => $themeId,
+            'items' => $directives,
+        ]);
+        $marker = (string)json_decode($body, true)['nonce'];
+        $headers[RequestSigner::HEADER] = $this->signer->sign($body);
+        $headers['Content-Type'] = 'application/json';
+
+        try {
+            $response = $this->clientFactory->create()->request('POST', $url, [
+                'headers' => $headers,
+                'body' => $body,
+                'timeout' => max(1, (int)$this->scopeConfig->getValue(self::XML_PATH_TIMEOUT) ?: 30),
+                'connect_timeout' => 5,
+                'allow_redirects' => false,
+                'http_errors' => false,
+            ]);
+        } catch (\Throwable $e) {
+            $this->logger->warning('MageOS_PageBuilderWidget: preview request to ' . $url . ' failed: ' . $e->getMessage());
+            throw new LocalizedException(__('The storefront could not be reached (%1).', $url));
+        }
+        if ($response->getStatusCode() !== 200) {
+            $this->logger->warning(
+                'MageOS_PageBuilderWidget: preview request to ' . $url . ' answered HTTP ' . $response->getStatusCode()
+            );
+            throw new LocalizedException(
+                __('The storefront answered with HTTP %1 (%2).', $response->getStatusCode(), $url)
+            );
+        }
+
+        return $this->parser->parse((string)$response->getBody(), $marker) + ['base_url' => $baseUrl];
+    }
+
+    /**
+     * The storefront URL, or the same path on the internal URL configured for servers that can't call their own
+     * public URL (the request then carries the public host and scheme as headers).
+     *
+     * @return array{0: string, 1: array<string, string>}
+     */
+    private function getTarget(string $url): array
+    {
+        $internal = trim((string)$this->scopeConfig->getValue(self::XML_PATH_INTERNAL_URL));
+        if ($internal === '') {
+            return [$url, []];
+        }
+        $public = parse_url($url);
+        $host = (string)($public['host'] ?? '') . (isset($public['port']) ? ':' . $public['port'] : '');
+        $path = (string)($public['path'] ?? '/') . (isset($public['query']) ? '?' . $public['query'] : '');
+
+        return [
+            rtrim($internal, '/') . $path,
+            ['Host' => $host, 'X-Forwarded-Proto' => (string)($public['scheme'] ?? 'https')],
+        ];
+    }
+}

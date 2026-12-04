@@ -1,0 +1,123 @@
+<?php
+declare(strict_types=1);
+
+namespace MageOS\PageBuilderWidget\Controller\Preview;
+
+use Magento\Framework\App\Action\HttpPostActionInterface;
+use Magento\Framework\App\CsrfAwareActionInterface;
+use Magento\Framework\App\Request\Http as HttpRequest;
+use Magento\Framework\App\Request\InvalidRequestException;
+use Magento\Framework\App\RequestInterface;
+use Magento\Framework\Controller\Result\RawFactory;
+use Magento\Framework\Controller\ResultInterface;
+use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\View\DesignInterface;
+use Magento\Framework\View\Result\PageFactory;
+use Magento\Store\Model\StoreManagerInterface;
+use MageOS\PageBuilderWidget\Model\Preview\Batch;
+use MageOS\PageBuilderWidget\Model\Preview\DirectiveValidator;
+use MageOS\PageBuilderWidget\Model\Preview\RequestSigner;
+
+/**
+ * Renders a batch of widget previews as a storefront page. Only accepts batches signed by the admin of this
+ * installation (see the admin controller pagebuilderwidget/contenttype_widget/preview), so it is not a public widget
+ * renderer.
+ */
+class Render implements HttpPostActionInterface, CsrfAwareActionInterface
+{
+    public function __construct(
+        private readonly HttpRequest $request,
+        private readonly PageFactory $pageFactory,
+        private readonly RawFactory $rawFactory,
+        private readonly RequestSigner $signer,
+        private readonly DirectiveValidator $validator,
+        private readonly Batch $batch,
+        private readonly StoreManagerInterface $storeManager,
+        private readonly DesignInterface $design
+    ) {
+    }
+
+    public function execute(): ResultInterface
+    {
+        try {
+            $payload = $this->signer->verify(
+                (string)$this->request->getContent(),
+                (string)$this->request->getHeader(RequestSigner::HEADER)
+            );
+            $directives = $this->getDirectives($payload);
+            $this->applyStoreAndTheme($payload);
+        } catch (LocalizedException $e) {
+            return $this->rawFactory->create()
+                ->setHttpResponseCode(403)
+                ->setHeader('Cache-Control', 'no-store', true)
+                ->setContents($e->getMessage());
+        }
+
+        $this->batch->set($directives, (string)$payload['nonce']);
+        $page = $this->pageFactory->create();
+        $page->setHeader('Cache-Control', 'no-store, private', true);
+        $page->setHeader('X-Robots-Tag', 'noindex, nofollow', true);
+
+        return $page;
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     * @return array<string, string>
+     * @throws LocalizedException
+     */
+    private function getDirectives(array $payload): array
+    {
+        $items = $payload['items'] ?? null;
+        if (!is_array($items) || $items === [] || count($items) > DirectiveValidator::MAX_ITEMS) {
+            throw new LocalizedException(__('Invalid request.'));
+        }
+        $directives = [];
+        foreach ($items as $id => $directive) {
+            if (!$this->validator->isValidId((string)$id) || !$this->validator->isValid($directive)) {
+                throw new LocalizedException(__('Invalid request.'));
+            }
+            $directives[(string)$id] = trim($directive);
+        }
+
+        return $directives;
+    }
+
+    /**
+     * The batch is sent to the store's own URL, so the store is normally already the right one; a different one
+     * (a store resolved by other rules, an internal URL) is switched to.
+     *
+     * @param array<string, mixed> $payload
+     * @throws LocalizedException
+     */
+    private function applyStoreAndTheme(array $payload): void
+    {
+        $storeId = (int)($payload['store_id'] ?? 0);
+        try {
+            $store = $this->storeManager->getStore($storeId);
+        } catch (\Exception $e) {
+            throw new LocalizedException(__('Invalid request.'));
+        }
+        if ((int)$this->storeManager->getStore()->getId() !== (int)$store->getId()) {
+            $this->storeManager->setCurrentStore($store->getId());
+            $this->design->setDefaultDesignTheme();
+        }
+        $themeId = (int)($payload['theme_id'] ?? 0);
+        if ($themeId > 0) {
+            $this->design->setDesignTheme($themeId);
+        }
+    }
+
+    public function createCsrfValidationException(RequestInterface $request): ?InvalidRequestException
+    {
+        return null;
+    }
+
+    /**
+     * Signed server-to-server requests carry no form key: the signature is checked instead
+     */
+    public function validateForCsrf(RequestInterface $request): ?bool
+    {
+        return true;
+    }
+}

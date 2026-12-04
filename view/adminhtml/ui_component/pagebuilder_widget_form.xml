@@ -91,10 +91,5 @@
                 </additionalClasses>
             </settings>
         </field>
-        <field name="content_settings" formElement="hidden">
-            <settings>
-                <dataType>text</dataType>
-            </settings>
-        </field>
     </fieldset>
 </form>

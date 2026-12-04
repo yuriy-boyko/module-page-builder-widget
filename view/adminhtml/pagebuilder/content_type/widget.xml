@@ -29,7 +29,6 @@
                         <attribute name="name" source="data-content-type"/>
                         <attribute name="appearance" source="data-appearance"/>
                         <html name="content" converter="Magento_PageBuilder/js/converter/html/decode"/>
-                        <attribute name="content_settings" source="content_settings"/>
                         <css name="css_classes"/>
                     </element>
                 </elements>
@@ -40,6 +39,9 @@
                 <item name="dataUrl" xsi:type="object">MageOS\PageBuilderWidget\Model\Config\ContentType\AdditionalData\Provider\WidgetDataUrl</item>
                 <item name="formUrl" xsi:type="object">MageOS\PageBuilderWidget\Model\Config\ContentType\AdditionalData\Provider\WidgetFormUrl</item>
                 <item name="saveFormUrl" xsi:type="object">MageOS\PageBuilderWidget\Model\Config\ContentType\AdditionalData\Provider\WidgetSaveFormUrl</item>
+            </item>
+            <item name="widgetPreview" xsi:type="array">
+                <item name="config" xsi:type="object">MageOS\PageBuilderWidget\Model\Config\ContentType\AdditionalData\Provider\PreviewConfig</item>
             </item>
         </additional_data>
     </type>

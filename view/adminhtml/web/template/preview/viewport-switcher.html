@@ -1,0 +1,13 @@
+<render args="'Magento_PageBuilder/viewport/switcher'"></render>
+<span class="mageos-pbw-preview-store" if="widgetPreviewContext.isSelectorVisible()"
+      attr="title: $t('Only changes how CMS Widget previews look (theme, language, currency). It does not change which store view you are editing or what is saved.')">
+    <label class="mageos-pbw-preview-store-label" attr="for: 'mageos-pbw-preview-store-' + id"
+           translate="'Preview widgets as'"></label>
+    <select class="mageos-pbw-preview-store-select"
+            data-bind="attr: {id: 'mageos-pbw-preview-store-' + id},
+                event: {focus: widgetPreviewContext.refreshOptions},
+                value: widgetPreviewContext.selectedStoreId,
+                options: widgetPreviewContext.options,
+                optionsText: 'label',
+                optionsValue: 'value'"></select>
+</span>

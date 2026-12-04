@@ -12,7 +12,8 @@ As for all pagebuilder components this component is draggable and can be placed 
 
 ![plot](./doc/widget-sidebar_screenshot.png)
 
-If supported, the page builder will show widget content inside stage preview.
+The stage shows each widget as the storefront renders it, with the theme of the store view being previewed (Hyvä,
+Luma and others).
 
 
 ## 🔌 How it works
@@ -45,134 +46,75 @@ writes the quotes of a value as `\"` while the content is edited, so a value wit
 dialog stored it cut. The module reads the values itself (a mixin of `mage/adminhtml/wysiwyg/widget`) and decodes the
 url-encoded ones, so the form shows them as entered.
 
-### Widget Preview assignment
+### Stage previews
 
-In order to create a widget preview you must create a new widget.xml file inside your module changing Magento_Widget xsd file inside "xsi:noNamespaceSchemaLocation" attribute of "widget" xml node.
-Literally change
-```
-<widgets xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Widget:etc/widget.xsd">
-```
-with that:
-```
+The stage shows each CMS Widget element as the storefront renders it: the widget's own template, the theme's styles,
+the store view's language, currency and URLs. Hyvä and Luma (and other themes) are supported the same way.
+
+- **Rendered by the storefront.** All previews of a stage are sent in one request to the admin controller
+  `pagebuilderwidget/contenttype_widget/preview`, which forwards them to the storefront of the store view being
+  previewed (`pagebuilderwidget/preview/render`, a POST to the store view's secure base URL). The storefront renders
+  them as a normal storefront request (frontend configuration, URLs and caches) inside a page of the store's theme,
+  and returns the widgets with the page's style sheets and body classes. The storefront controller only accepts
+  requests signed by the admin of the same installation (HMAC with a key derived from the deployment's encryption
+  key, valid for 60 seconds and once), and only `{{widget}}` directives.
+- **Shown in iframes.** Each preview is an iframe with the store's style sheets, so the theme's CSS and the admin's
+  never meet. The iframe is as wide as the page (the stage, or Page Builder's mobile width), the widget inside it as
+  wide as its element, the rest is clipped: a widget in a narrow column gets the breakpoints of the page, as on the
+  storefront. The iframe ignores the mouse, so the element's toolbar, editing and drag and drop work as usual.
+- **No scripts.** Preview iframes don't run scripts, so they show what a visitor sees before the page's scripts run.
+  A few default rules (`MageOS_PageBuilderWidget::css/preview.css`) show only the first slide of common sliders and
+  hide Alpine's `x-cloak` parts. A widget that shows nothing without its scripts gets a note instead of an empty box.
+- **Store view.** CMS pages and blocks get a "Preview widgets as" selector in the stage toolbar (when they have CMS
+  Widget elements and more than one store view to choose from): the store views the page or block is assigned to,
+  by default the default store view. It only changes how previews look, never which store view is edited or what is
+  saved. Products and categories use the store view of the admin scope switcher. The theme is the custom theme of
+  the page, product or category when it has one, otherwise the store view's theme.
+
+#### When the server can't reach its own storefront URL
+
+Behind some load balancers, firewalls or TLS terminations a server can't call its own public URL. Set **Stores >
+Configuration > Content Management > Page Builder CMS Widget > Storefront URL for Widget Previews** to an address the
+server reaches the storefront at (for example `http://127.0.0.1` or the web server's internal host name): the request
+then goes there with the public host name in the `Host` header and the scheme in `X-Forwarded-Proto`. When the
+storefront can't be reached, each element shows the reason instead of a preview (details in the system log).
+
+#### Preview options of a widget (widget.xml)
+
+A widget is previewed with its own storefront template by default. A widget that is too complex for that (or needs
+its scripts to show something) can declare preview options in a widget.xml that uses this module's schema:
+```xml
 <widgets xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:MageOS_PageBuilderWidget:etc/widget.xsd">
+    <widget id="my_slider">
+        <previewTemplates>
+            <!-- name: the widget's template (the value of its "template" parameter) -->
+            <previewTemplate name="widget/slider.phtml" xsi:type="string">Vendor_Module::widget/slider-preview.phtml</previewTemplate>
+        </previewTemplates>
+        <previewCss>Vendor_Module::css/slider-preview.css</previewCss>
+        <previewJs>Vendor_Module::js/slider-preview.js</previewJs>
+        <previewBlock>Vendor\Module\Block\Widget\SliderPreview</previewBlock>
+        <previewBlockArguments>
+            <argument name="viewModel" xsi:type="object">Vendor\Module\ViewModel\SliderPreview</argument>
+        </previewBlockArguments>
+    </widget>
+</widgets>
 ```
-Now you're able to specify new widget.xml nodes:
-- previewTemplates
-- previewCss
-- previewJs
-- previewBlock
-- previewBlockArguments
+- `previewTemplates`: the template used in the stage instead of the widget's template, per widget template. Preview
+  templates are storefront templates (`view/frontend` or `view/base`); one that doesn't exist there is ignored.
+- `previewCss`: a style sheet added to the widget's preview (a static file of the storefront theme).
+- `previewJs`: a script (static file, plain JavaScript) added to the widget's preview; the preview iframe of a widget
+  with `previewJs` runs scripts. A RequireJS module name (`Vendor_Module/js/file`) is read as `Vendor_Module::js/file.js`.
+- `previewBlock`: the block class used in the stage instead of the widget's class.
+- `previewBlockArguments`: data added to the block, like layout arguments (`xsi:type="object"` creates the class).
 
-#### previewTemplates XML node
+All options are optional. The block, template and assets are only used in the stage, never on the storefront.
+A module whose widget.xml declares preview options must depend on this module (`composer.json` and the `<sequence>`
+of `etc/module.xml`): Magento's own widget schema doesn't accept these elements.
 
-This is where all starts :) inside this node you must specify each phtml preview file and his relation to the widget frontend phtml view.
-So, checking widget.xml inside this module:
-```
-<widget id="catalog_product_link">
-    <previewTemplates>
-        <previewTemplate name="product/widget/link/link_block.phtml" xsi:type="string">MageOS_PageBuilderWidget::widget-preview/product/widget/link/link_block.phtml</previewTemplate>
-        <previewTemplate name="product/widget/link/link_inline.phtml" xsi:type="string">MageOS_PageBuilderWidget::widget-preview/product/widget/link/link_inline.phtml</previewTemplate>
-    </previewTemplates>
-</widget>
-```
-As you know xml files are all merged so here we need to specify the widget id and then the previewTemplates node.
-The Magento_Widget widget.xml specify widget's parameters and, inside of them, a "template" parameter where multiple templates are specified:
-```
-<parameter name="template" type="select" visible="true" translate="label">
-    <label>Template</label>
-    <option name="default" value="product/widget/link/link_block.phtml" selected="true" translate="label">
-        <label>Product Link Block Template</label>
-    </option>
-    <option name="link_inline" value="product/widget/link/link_inline.phtml" translate="label">
-        <label>Product Link Inline Template</label>
-    </option>
-</parameter>
-```
-For each of these options we need to copy the value inside "previewsTemplate" child "previewTemplate" node "name" attribute and our phtml preview file inside his content.
-So, specifying the template inside widget configurations pagebuilder will keep the relative phtml preview.
-
-#### previewCss XML node
-
-For every preview this module allow to specify a dedicated CSS file.
-Inside this file you can style your previews. 
-Keep in mind that these files are included in each widget instance preview on pagebuilder.
-Be sure to use enough specific css selectors avoiding conflicts with other components.
-```
-<widget id="products_list">
-    <previewTemplates>
-        <previewTemplate name="Magento_CatalogWidget::product/widget/content/grid.phtml" xsi:type="string">MageOS_PageBuilderWidget::widget-preview/product/widget/content/grid.phtml</previewTemplate>
-    </previewTemplates>
-    ...
-    <previewCss>MageOS_PageBuilderWidget::css/widget/preview/products_list_and_grid.css</previewCss>
-    ...
-</widget>
-```
-ATTENTION: Remember to place this php snippet inside your phtml preview file for css inclusion:
-```
-<?= $block->getChildHtml("previewAssets"); ?>
-```
-
-#### previewJs XML node
-
-For every preview this module allow to specify a dedicated Js file.
-Inside this file you can add js actions and triggers to the preview.
-Remember that mouse actions are not triggered on widgets preview elements so this JS is useful for animations only (ex: sliders scroll, ... )
-```
-<widget id="products_list">
-    <previewTemplates>
-        <previewTemplate name="Magento_CatalogWidget::product/widget/content/grid.phtml" xsi:type="string">MageOS_PageBuilderWidget::widget-preview/product/widget/content/grid.phtml</previewTemplate>
-    </previewTemplates>
-    ...
-    <previewJs>MageOS_PageBuilderWidget/js/my-widget-preview-js-file</previewJs>
-    ...
-</widget>
-```
-
-ATTENTION: Remember to place this php snippet inside your phtml preview file for js inclusion (the same snippet as for previewCss):
-```
-<?= $block->getChildHtml("previewAssets"); ?>
-```
-
-#### previewBlock XML node
-
-Sometimes you'll need to substitute the main Block class behind the preview choosing it instead of widget model inside "class" attribute.
-You can specify this new PHP class in this node and it will be used replacing the original widget class:
-```
-<widget id="products_list">
-    <previewTemplates>
-        <previewTemplate name="Magento_CatalogWidget::product/widget/content/grid.phtml" xsi:type="string">MageOS_PageBuilderWidget::widget-preview/product/widget/content/grid.phtml</previewTemplate>
-    </previewTemplates>
-    <previewBlock>MageOS\PageBuilderWidget\Block\Adminhtml\Widget\Preview\ProductsList</previewBlock>
-    ...
-</widget>
-```
-
-#### previewBlockArguments XML node
-
-As for previewBlock sometimes widget previews need to have specific methods for content retrieval and other stuff.
-So, instead of specifying a new previewBlock node you can add a previewBlockArguments node.
-Similar to view model pattern (but no need to implement ArgumentInterface there) you can specify an object that will be initialized for your preview:
-```
- <widget id="products_list">
-    <previewTemplates>
-        <previewTemplate name="Magento_CatalogWidget::product/widget/content/grid.phtml" xsi:type="string">MageOS_PageBuilderWidget::widget-preview/product/widget/content/grid.phtml</previewTemplate>
-    </previewTemplates>
-    ...
-    <previewBlockArguments>
-        <argument name="viewModel" xsi:type="object">MageOS\PageBuilderWidget\ViewModel\Adminhtml\Widget\Preview\ProductImagePreview</argument>
-    </previewBlockArguments>
-</widget>
-```
-Then call his public methods inside your phtml preview:
-```
-<?php
-...
-/**  @var ProductImagePreview $productImagePreview */
-$productImagePreview = $block->getData('viewModel');
-...
-<img src="<?= $productImagePreview->getProductImage($_item) ?>" width="75" height="75" />
-...
-```
+**Writing a widget for the CMS Widget element** (for developers and AI coding assistants): see
+[doc/widgets-with-previews.md](doc/widgets-with-previews.md) — how previews are made, what shows in them and what
+doesn't (scripts, `x-show`, sliders, Hyvä Tailwind classes), a checklist, the preview options in detail and how to
+check a preview.
 
 ## 🔧 Installation
 

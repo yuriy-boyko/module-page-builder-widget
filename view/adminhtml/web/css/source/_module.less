@@ -1,0 +1,128 @@
+.pagebuilder-widget-form-container {
+    padding: 20px;
+    width: 100%;
+    box-sizing: border-box;
+
+    .widget-type-selector {
+        margin-bottom: 20px;
+
+        .admin__field-control {
+            width: 100%;
+        }
+
+        select {
+            width: 100%;
+        }
+    }
+
+    .widget-form-content {
+        margin-bottom: 20px;
+        width: 100%;
+
+        form {
+            width: 100%;
+        }
+    }
+
+    .widget-save-button {
+        margin-top: 15px;
+    }
+}
+
+//  CMS Widget previews on the stage: the iframe is as wide as the page and clipped to the element (see
+//  js/preview/frame.js); it ignores the mouse so that Page Builder's toolbar and drag and drop work over it.
+.mageos-pbw-preview {
+    position: relative;
+
+    .mageos-pbw-preview-frame {
+        max-width: 100%;
+        overflow: hidden;
+        position: relative;
+    }
+
+    iframe {
+        border: 0;
+        display: block;
+        left: 0;
+        pointer-events: none;
+        position: absolute;
+        top: 0;
+    }
+}
+
+//  "Preview widgets as" store view selector in the stage header, next to the viewport buttons
+@mageos-pbw-store-chevron: "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ffffff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
+
+.pagebuilder-stage-wrapper .mageos-pbw-preview-store {
+    align-items: center;
+    align-self: center;
+    border-left: 1px solid rgba(255, 255, 255, .15);
+    display: inline-flex;
+    gap: 10px;
+    margin-left: 16px;
+    padding-left: 16px;
+    vertical-align: middle;
+
+    .mageos-pbw-preview-store-label {
+        color: #c4c1bd;
+        cursor: pointer;
+        font-size: 1.1rem;
+        font-weight: 600;
+        letter-spacing: .06em;
+        margin: 0;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .mageos-pbw-preview-store-select {
+        -moz-appearance: none;
+        -webkit-appearance: none;
+        appearance: none;
+        background: rgba(255, 255, 255, .08) url("@{mageos-pbw-store-chevron}") no-repeat right 11px center;
+        border: 1px solid rgba(255, 255, 255, .28);
+        border-radius: 3px;
+        box-shadow: none;
+        color: #ffffff;
+        cursor: pointer;
+        font-size: 1.3rem;
+        height: 33px;
+        line-height: 1.2;
+        max-width: 260px;
+        min-width: 180px;
+        outline: none;
+        overflow: hidden;
+        padding: 0 32px 0 11px;
+        text-overflow: ellipsis;
+        transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
+        white-space: nowrap;
+
+        &:hover {
+            background-color: rgba(255, 255, 255, .14);
+            border-color: rgba(255, 255, 255, .5);
+        }
+
+        &:focus {
+            border-color: #eb5202;
+            box-shadow: 0 0 0 2px rgba(235, 82, 2, .35);
+        }
+
+        option {
+            background: #ffffff;
+            color: #303030;
+        }
+    }
+}
+
+//  room for the template buttons on the right of the header
+@media (max-width: 1365px) {
+    .pagebuilder-stage-wrapper .mageos-pbw-preview-store {
+        .mageos-pbw-preview-store-label {
+            display: none;
+        }
+
+        .mageos-pbw-preview-store-select {
+            max-width: 200px;
+            min-width: 140px;
+        }
+    }
+}

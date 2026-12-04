@@ -5,7 +5,23 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
+### Changed
+- Stage previews are rendered by the storefront of the previewed store view, with the widget's own storefront template
+  and the theme's styles, and shown in iframes (Hyvä, Luma and other themes). All previews of a stage are loaded in one
+  request; the admin signs it, and the storefront only renders signed requests. See the README, "Stage previews".
+- A "Preview widgets as" store view selector in the stage toolbar of CMS pages and blocks; products and categories use
+  the admin scope switcher. The custom theme of the page, product or category is used when set.
+- The element stores only the widget directive: the `content_settings` attribute (a second copy of the values plus the
+  rendered preview HTML) is no longer written. The form reads the widget and its values from the directive. Existing
+  content keeps working; the attribute is dropped the next time the content is saved in Page Builder.
+- `previewTemplates`, `previewCss`, `previewJs`, `previewBlock` and `previewBlockArguments` are applied by the
+  storefront: preview templates must be storefront templates (`view/frontend` or `view/base`), and `previewJs` is a
+  static script file. The preview templates, blocks and styles this module shipped for Magento's own widgets are
+  removed: those widgets are previewed with their real templates.
+### Added
+- Setting "Storefront URL for Widget Previews" for servers that can't reach their own public URL, and a timeout setting
 ### Fixed
+- The admin styles of the module were never compiled (`_extend.less` is only read in themes; now `_module.less`)
 - Keep the widget when its preview cannot be rendered: a widget without a `previewTemplates` mapping could not be saved in the CMS Widget element (#23, #24 by @lucafuser)
 - A select with a `source_model` was always saved with its first option (#25, #26 by @lucafuser)
 - The widget form is serialized like a browser submit: with two fields of the same name the last one wins, unchecked checkboxes/radios and disabled fields are left out (#27, #28 by @lucafuser)

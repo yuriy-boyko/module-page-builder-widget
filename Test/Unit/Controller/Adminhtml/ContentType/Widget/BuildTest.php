@@ -11,7 +11,6 @@ use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\LoggerInterface;
 
 /**
  * Magento's ObjectManager helper mocks the other constructor arguments of the controller.
@@ -30,7 +29,6 @@ class BuildTest extends TestCase
         $this->build = (new ObjectManager($this))->getObject(Build::class, [
             'objectManager' => $objectManager,
             'escaper' => new Escaper(),
-            'logger' => $this->createStub(LoggerInterface::class),
         ]);
     }
 
