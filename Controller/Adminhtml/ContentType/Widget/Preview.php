@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace MageOS\PageBuilderWidget\Controller\Adminhtml\ContentType\Widget;
 
+use MageOS\PageBuilderWidget\Controller\Adminhtml\ContentType\WidgetElementAuthorization;
 use Magento\Backend\App\Action;
 use Magento\Backend\App\Action\Context;
 use Magento\Framework\App\Action\HttpPostActionInterface;
@@ -20,7 +21,9 @@ use MageOS\PageBuilderWidget\Model\Preview\StorefrontClient;
  */
 class Preview extends Action implements HttpPostActionInterface
 {
-    public const ADMIN_RESOURCE = 'Magento_Widget::widget_instance';
+    use WidgetElementAuthorization;
+
+    public const ADMIN_RESOURCE = 'MageOS_PageBuilderWidget::widget';
 
     public function __construct(
         Context $context,

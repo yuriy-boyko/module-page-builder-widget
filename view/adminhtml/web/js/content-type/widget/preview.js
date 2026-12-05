@@ -38,25 +38,39 @@ define([
         this.widgetPreviewFrame = null;
         this.widgetLoadCount = 0;
 
+        // listeners of this element, removed with it (destroy)
+        this.eventNamespace = 'mageos-pbw-widget-' + contentType.id;
+
         previewContext.widgetCount(previewContext.widgetCount() + 1);
         previewContext.refreshOptions();
-        previewContext.selectedStoreId.subscribe(function () {
+        this.storeSubscription = previewContext.selectedStoreId.subscribe(function () {
             self.loadPreview();
         });
         events.on('stage:viewportChangeAfter', function () {
             if (self.widgetPreviewFrame) {
                 self.widgetPreviewFrame.layout();
             }
-        });
-        events.on(contentType.config.name + ':removeAfter', function (args) {
-            if (args.contentType && args.contentType.id === contentType.id) {
-                previewContext.widgetCount(Math.max(0, previewContext.widgetCount() - 1));
-            }
-        });
+        }, this.eventNamespace);
     }
 
     Preview.prototype = Object.create(BasePreview.prototype);
     Preview.prototype.constructor = Preview;
+
+    /**
+     * The element is removed: stop loading its preview
+     */
+    Preview.prototype.destroy = function () {
+        BasePreview.prototype.destroy.call(this);
+        this.storeSubscription.dispose();
+        events.off(this.eventNamespace);
+        // a preview still loading is ignored
+        this.widgetLoadCount++;
+        if (this.widgetPreviewFrame) {
+            this.widgetPreviewFrame.destroy();
+            this.widgetPreviewFrame = null;
+        }
+        previewContext.widgetCount(Math.max(0, previewContext.widgetCount() - 1));
+    };
 
     /**
      * @returns {OptionsInterface}

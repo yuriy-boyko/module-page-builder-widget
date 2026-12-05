@@ -36,9 +36,9 @@
         </appearances>
         <additional_data>
             <item name="chooserConfig" xsi:type="array">
-                <item name="dataUrl" xsi:type="object">MageOS\PageBuilderWidget\Model\Config\ContentType\AdditionalData\Provider\WidgetDataUrl</item>
-                <item name="formUrl" xsi:type="object">MageOS\PageBuilderWidget\Model\Config\ContentType\AdditionalData\Provider\WidgetFormUrl</item>
-                <item name="saveFormUrl" xsi:type="object">MageOS\PageBuilderWidget\Model\Config\ContentType\AdditionalData\Provider\WidgetSaveFormUrl</item>
+                <item name="dataUrl" xsi:type="object">MageOSPageBuilderWidgetTypesUrl</item>
+                <item name="formUrl" xsi:type="object">MageOSPageBuilderWidgetFormUrl</item>
+                <item name="saveFormUrl" xsi:type="object">MageOSPageBuilderWidgetBuildUrl</item>
             </item>
             <item name="widgetPreview" xsi:type="array">
                 <item name="config" xsi:type="object">MageOS\PageBuilderWidget\Model\Config\ContentType\AdditionalData\Provider\PreviewConfig</item>

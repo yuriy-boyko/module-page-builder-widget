@@ -3,10 +3,10 @@ declare(strict_types=1);
 
 namespace MageOS\PageBuilderWidget\Controller\Adminhtml\ContentType\Widget;
 
+use MageOS\PageBuilderWidget\Controller\Adminhtml\ContentType\WidgetElementAuthorization;
 use Magento\Backend\App\Action\Context;
 use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\Controller\ResultFactory;
-use Magento\Framework\Registry;
 use Magento\Widget\Model\WidgetFactory;
 
 /**
@@ -14,19 +14,16 @@ use Magento\Widget\Model\WidgetFactory;
  */
 class Metadata extends \Magento\Backend\App\AbstractAction implements HttpPostActionInterface
 {
-    /**
-     * {@inheritdoc}
-     */
-    const ADMIN_RESOURCE = 'Magento_Widget::widget_instance';
+    use WidgetElementAuthorization;
+
+    public const ADMIN_RESOURCE = 'MageOS_PageBuilderWidget::widget';
 
     /**
      * @param WidgetFactory $widgetFactory
-     * @param Registry $registry
      * @param Context $context
      */
     public function __construct(
         protected WidgetFactory $widgetFactory,
-        protected Registry $registry,
         Context $context
     ) {
         parent::__construct($context);
@@ -45,15 +42,7 @@ class Metadata extends \Magento\Backend\App\AbstractAction implements HttpPostAc
      */
     protected function getAvailableWidgets(): array
     {
-        $result = [];
-        $allWidgets = $this->widgetFactory->create()->getWidgetsArray();
-        $skipped = $this->getSkippedWidgets();
-        foreach ($allWidgets as $widget) {
-            if (is_array($skipped) && in_array($widget['type'], $skipped)) {
-                continue;
-            }
-            $result[] = $widget;
-        }
+        $result = array_values($this->widgetFactory->create()->getWidgetsArray());
         array_unshift($result, [
             'type' => '',
             'code' => '',
@@ -62,15 +51,5 @@ class Metadata extends \Magento\Backend\App\AbstractAction implements HttpPostAc
         ]);
 
         return $result;
-    }
-
-    /**
-     * Return array of widgets disabled for selection
-     *
-     * @return ?array
-     */
-    protected function getSkippedWidgets(): ?array
-    {
-        return $this->registry->registry('skip_widgets');
     }
 }

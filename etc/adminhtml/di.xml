@@ -4,4 +4,23 @@
         <plugin name="mageos_pagebuilderwidget_encode_directive_values"
                 type="MageOS\PageBuilderWidget\Plugin\EncodeWidgetDirectiveValues"/>
     </type>
+    <!-- URLs of the CMS Widget element (view/adminhtml/pagebuilder/content_type/widget.xml) -->
+    <virtualType name="MageOSPageBuilderWidgetTypesUrl"
+                 type="MageOS\PageBuilderWidget\Model\Config\ContentType\AdditionalData\Provider\RouteUrl">
+        <arguments>
+            <argument name="route" xsi:type="string">pagebuilderwidget/contenttype_widget/metadata</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="MageOSPageBuilderWidgetFormUrl"
+                 type="MageOS\PageBuilderWidget\Model\Config\ContentType\AdditionalData\Provider\RouteUrl">
+        <arguments>
+            <argument name="route" xsi:type="string">pagebuilderwidget/contenttype_widget/options</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="MageOSPageBuilderWidgetBuildUrl"
+                 type="MageOS\PageBuilderWidget\Model\Config\ContentType\AdditionalData\Provider\RouteUrl">
+        <arguments>
+            <argument name="route" xsi:type="string">pagebuilderwidget/contenttype_widget/build</argument>
+        </arguments>
+    </virtualType>
 </config>

@@ -6,17 +6,15 @@ namespace MageOS\PageBuilderWidget\Model\Config\ContentType\AdditionalData\Provi
 use Magento\Framework\UrlInterface;
 use Magento\PageBuilder\Model\Config\ContentType\AdditionalData\ProviderInterface;
 
-class WidgetDataUrl implements ProviderInterface
+/**
+ * The admin URL of a route, for the CMS Widget element's config (see the virtual types in etc/adminhtml/di.xml)
+ */
+class RouteUrl implements ProviderInterface
 {
-
-    /**
-     * BlockDataUrl constructor.
-     * @param UrlInterface $urlBuilder
-     */
     public function __construct(
-        protected UrlInterface $urlBuilder
-    )
-    {
+        private readonly UrlInterface $urlBuilder,
+        private readonly string $route
+    ) {
     }
 
     /**
@@ -24,6 +22,6 @@ class WidgetDataUrl implements ProviderInterface
      */
     public function getData(string $itemName): array
     {
-        return [$itemName => $this->urlBuilder->getUrl('pagebuilderwidget/contenttype_widget/metadata')];
+        return [$itemName => $this->urlBuilder->getUrl($this->route)];
     }
 }

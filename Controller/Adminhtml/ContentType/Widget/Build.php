@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace MageOS\PageBuilderWidget\Controller\Adminhtml\ContentType\Widget;
 
+use MageOS\PageBuilderWidget\Controller\Adminhtml\ContentType\WidgetElementAuthorization;
 use Magento\Backend\App\Action\Context;
 use Magento\Framework\App\Action\HttpPostActionInterface as HttpPostActionInterface;
 use Magento\Framework\App\ResponseInterface;
@@ -14,10 +15,13 @@ use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\ObjectManager\ConfigInterface;
 use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\Escaper;
+use MageOS\PageBuilderWidget\Model\Preview\PreviewOptions;
 
 class Build extends \Magento\Backend\App\Action implements HttpPostActionInterface
 {
-    const ADMIN_RESOURCE = 'Magento_Widget::widget_instance';
+    use WidgetElementAuthorization;
+
+    public const ADMIN_RESOURCE = 'MageOS_PageBuilderWidget::widget';
 
     const SCRIPT_REPLACE_REGEX = '#<script\b[^>]*>.*?</script>#is';
 
@@ -49,30 +53,16 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
             return $this->returnEmptyResult();
         }
         $params = $this->getRequest()->getPost('parameters', []);
-        // a string like every posted parameter: plugins of getWidgetDeclaration() can be strict about the type
-        $params['pagebuilder_widget_directive'] = '1';
-        $params = $this->sanitizeWidgetParams($params, $widgetConfig);
-        $widgetDeclaration = $this->widget->getWidgetDeclaration($type, $params, true);
+        $params = $this->sanitizeWidgetParams(is_array($params) ? $params : [], $widgetConfig);
 
-        $result = $this->jsonFactory->create();
-        $result->setData([
-            'widgetDeclaration' => $widgetDeclaration,
-            'widgetData' => $widgetDeclaration
+        return $this->jsonFactory->create()->setData([
+            'widgetDeclaration' => $this->widget->getWidgetDeclaration($type, $params, true),
         ]);
-        return $result;
     }
 
-    /**
-     * @return Json
-     */
     private function returnEmptyResult(): Json
     {
-        $result = $this->jsonFactory->create();
-        $result->setData([
-            'widgetDeclaration' => null,
-            'widgetData' => null
-        ]);
-        return $result;
+        return $this->jsonFactory->create()->setData(['widgetDeclaration' => null]);
     }
 
     /**
@@ -83,19 +73,13 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
     public function sanitizeWidgetParams(array $params, DataObject $widgetConfig): array
     {
         $paramsConfig = $widgetConfig->getData('parameters') ?? [];
-        $paramKeys = array_keys($paramsConfig);
         foreach ($params as $key => $value) {
-            if ($key === "pagebuilder_widget_directive") {
-                continue;
-            }
-            if (!in_array($key, $paramKeys)) {
-                unset($params[$key]);
-            }
             $paramsConfigKey = $key;
             if (!isset($paramsConfig[$key]) && $key === 'conditions') {
                 $paramsConfigKey = 'condition';
             }
-            if (!isset($paramsConfig[$paramsConfigKey])) {
+            // only declared parameters; never the widget's preview options
+            if (!isset($paramsConfig[$paramsConfigKey]) || $key === PreviewOptions::PARAMETER) {
                 unset($params[$key]);
                 continue;
             }
@@ -110,23 +94,25 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
                     $params[$key] = $this->sanitizeStringValue($value);
                     break;
                 default:
-                    if (is_array($value)) {
-                        foreach ($value as $repeatableItemKey => $repeatableItemData) {
-                            if (is_array($repeatableItemData)) {
-                                foreach ($repeatableItemData as $repeatableItemDataKey => $repeatableItemDataValue) {
-                                    $repeatableItemData[$repeatableItemDataKey] = $this->sanitizeStringValue($repeatableItemDataValue);
-                                }
-                            }
-                            $value[$repeatableItemKey] = $repeatableItemData;
-                        }
-                        $params[$key] = $value;
-                    } else {
-                        $params[$key] = $this->sanitizeStringValue($value);
-                    }
+                    // a list of values (multiselect) or rows of values (repeatable fields): every string is sanitized
+                    $params[$key] = is_array($value) ? $this->sanitizeArrayValue($value) : $this->sanitizeStringValue($value);
                     break;
             }
         }
         return $params;
+    }
+
+    /**
+     * @param array<mixed> $value
+     * @return array<mixed>
+     */
+    private function sanitizeArrayValue(array $value): array
+    {
+        foreach ($value as $key => $item) {
+            $value[$key] = is_array($item) ? $this->sanitizeArrayValue($item) : $this->sanitizeStringValue($item);
+        }
+
+        return $value;
     }
 
     /**

@@ -56,4 +56,19 @@ class EncodeWidgetDirectiveValuesTest extends TestCase
 
         $this->assertSame($params, $this->encode($params));
     }
+
+    public function testThePreviewOptionsParameterIsNeverPartOfADirective(): void
+    {
+        $widget = $this->createStub(\Magento\Widget\Model\Widget::class);
+        [$type, $params, $asIs] = (new EncodeWidgetDirectiveValues(new Escaper()))->beforeGetWidgetDeclaration(
+            $widget,
+            'Vendor\\Module\\Block\\Widget',
+            ['title' => 'T', 'pagebuilder_preview' => '', 'rows' => ['x']],
+            false
+        );
+
+        $this->assertSame('Vendor\\Module\\Block\\Widget', $type);
+        $this->assertSame(['title' => 'T', 'rows' => ['x']], $params);
+        $this->assertFalse($asIs);
+    }
 }

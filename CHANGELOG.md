@@ -4,8 +4,58 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+# 2.0.0 - unreleased
+A major version: the stage previews are rendered by the storefront, and Magento's own widget schema is used again.
+Custom preview templates and preview settings need changes (see "Upgrading from 1.x"). Content saved by 1.x keeps
+working.
+### Upgrading from 1.x
+- **Preview options move into the widget's parameters.** The module no longer replaces Magento's widget schema (XSD)
+  and widget config converter, so `<previewTemplates>`, `<previewBlock>`, `<previewBlockArguments>`, `<previewCss>`
+  and `<previewJs>` and the schema `urn:magento:module:MageOS_PageBuilderWidget:etc/widget.xsd` are gone. Declare the
+  options as the data of a hidden block parameter `pagebuilder_preview` (items `templates`, `block`, `arguments`,
+  `objects`, `css`, `js`; README, "Stage previews", and `doc/widgets-with-previews.md` have the mapping) and point
+  `xsi:noNamespaceSchemaLocation` to `urn:magento:module:Magento_Widget:etc/widget.xsd`. A widget.xml that still has
+  the old elements keeps working without its preview options, and the system log names the file: this upgrade guard
+  is deprecated and will be removed in a later major version. Removed classes: `Model\Config\Converter`,
+  `Plugin\Model\Config\SchemaLocator`.
+- **Preview templates** (`templates`) are rendered by the storefront: move them to `view/frontend` (or `view/base`)
+  and write them as storefront templates. Admin-only code (admin URLs, backend blocks or view models) no longer works
+  in them. See the README, "Stage previews".
+- **`js`** must be a static script file (`Vendor_Module::js/file.js`); **`css`**, **`block`**, **`arguments`** and
+  **`objects`** are applied by the storefront as well.
+- **Removed:** the preview templates, blocks and styles this module shipped for Magento's own widgets (catalog products
+  list, new, recently compared and viewed products, product, category and CMS page links, CMS static block, review
+  summary, guest form): those widgets are previewed with their real storefront templates. Removed classes:
+  `Block\Adminhtml\Widget\Preview\NewWidget`, `ProductsList`, `ReviewRenderer`, `Block\Adminhtml\Widget\PreviewAssets`
+  and `ViewModel\Adminhtml\Widget\Preview\ProductImagePreview`, with `etc/widget.xml` (the preview mappings of those
+  widgets) and `view/adminhtml/templates/preview-assets.phtml`. Code, layout or `widget.xml` that referenced them must be
+  updated.
+- **Stored content:** elements store only the widget directive. The `content_settings` attribute is no longer written
+  and is removed the next time content is saved in Page Builder; code that read it must read the directive instead.
+- **Directive values:** values that Magento's directive parser would change (with `{`, `}`, `%` or a line break) are
+  url-encoded when a widget is saved. Widget blocks receive them decoded, as before; code that parses the stored
+  content itself must url-decode such values.
+- **Previews need the storefront:** the admin calls the storefront to render previews. If the server can't reach its
+  own public URL, set "Storefront URL for Widget Previews" (new setting, see the README).
+- **Permissions:** the CMS Widget element has its own ACL resource "Page Builder CMS Widget element"
+  (`MageOS_PageBuilderWidget::widget`, under Content > Elements); Content > Widgets keeps working. The options form is
+  loaded from `pagebuilderwidget/contenttype_widget/options` instead of Magento's `admin/widget/loadOptions`.
+- **Removed classes:** the URL providers `WidgetDataUrl`, `WidgetFormUrl` and `WidgetSaveFormUrl` (now one
+  `Model\Config\ContentType\AdditionalData\Provider\RouteUrl` with virtual types), `Component\Form\WidgetData`
+  (unused), `Plugin\WidgetContentSettingsCleanup` (now `Plugin\PrepareWidgetElements`). `Metadata` no longer takes a
+  `Registry` (the `skip_widgets` registry key was never set for this request).
+- **Directives:** the `pagebuilder_widget_directive="1"` parameter is no longer written into every directive (nothing
+  read it); content saved before keeps it, harmlessly. The Build response has no `widgetData` key any more (it was a
+  copy of `widgetDeclaration`).
+- `etc/module.xml` no longer loads after `Magento_Catalog`, `Magento_CatalogWidget` and `Magento_Wishlist` (only the
+  removed admin preview templates needed them); `composer.json` now lists `magento/framework`, `magento/module-backend`
+  and `magento/module-ui`.
+- Deploy the admin static content after upgrading: the module's admin styles are now compiled (`_module.less`).
 ### Changed
+- README: new introduction and feature list, and new screenshots in `doc/images` (excluded from Composer
+  archives by `.gitattributes`); the old screenshot in `doc/` is removed.
+- The "Save Widget Configuration" button of the CMS Widget element is hidden (commented out in the template): Page
+  Builder's "Save" builds the widget the same way.
 - Stage previews are rendered by the storefront of the previewed store view, with the widget's own storefront template
   and the theme's styles, and shown in iframes (Hyvä, Luma and other themes). All previews of a stage are loaded in one
   request; the admin signs it, and the storefront only renders signed requests. See the README, "Stage previews".
@@ -14,13 +64,34 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - The element stores only the widget directive: the `content_settings` attribute (a second copy of the values plus the
   rendered preview HTML) is no longer written. The form reads the widget and its values from the directive. Existing
   content keeps working; the attribute is dropped the next time the content is saved in Page Builder.
-- `previewTemplates`, `previewCss`, `previewJs`, `previewBlock` and `previewBlockArguments` are applied by the
-  storefront: preview templates must be storefront templates (`view/frontend` or `view/base`), and `previewJs` is a
-  static script file. The preview templates, blocks and styles this module shipped for Magento's own widgets are
+- Preview options are declared in a hidden `pagebuilder_preview` block parameter of Magento's own widget schema
+  (items `templates`, `block`, `arguments`, `objects`, `css`, `js`) instead of the module's own schema and config
+  converter, which replaced Magento's for every module. The parameter is removed from the widget forms and never
+  written to a directive or a widget instance; another module can change a single option (items merge by name).
+- Preview options are applied by the storefront: preview templates must be storefront templates (`view/frontend` or
+  `view/base`), and the `js` option is a static script file. The preview templates, blocks and styles this module shipped for Magento's own widgets are
   removed: those widgets are previewed with their real templates.
 ### Added
+- Translations: `i18n/en_US.csv` and `i18n/it_IT.csv` (Italian) for the CMS Widget element, its previews, the
+  settings and the ACL resource.
+- ACL resource `MageOS_PageBuilderWidget::widget` for the CMS Widget element, and a README section on the security of
+  preview scripts (`js` option).
 - Setting "Storefront URL for Widget Previews" for servers that can't reach their own public URL, and a timeout setting
+  ("Widget Preview Timeout (seconds)").
+
 ### Fixed
+- CMS Widget elements read through GraphQL (CMS pages and blocks, product and category descriptions) got the extra
+  HTML-encoding of Page Builder (`Tom &amp; Jerry`): prepared as on the storefront.
+- Re-opening a CMS Widget element: until its options form was loaded, saving could build the directive from the form of
+  the element opened before, and a late answer to an earlier opening could select that element's widget type.
+- A CMS Widget element in a product or category description (Page Builder) printed Magento's own widgets with the
+  extra HTML-encoding of the stored directive (`Tom &amp; Jerry`): the decode that CMS pages and blocks got now runs
+  for catalog attributes too (`Plugin\PrepareWidgetElements` on `Magento\Catalog\Helper\Output`).
+- A removed CMS Widget element still requested its preview on every store view switch of the stage.
+- Values of multiselect parameters (lists) were not escaped like the other parameter values.
+- The widget form script: the "-- Please Select --" text was used as an option value, the type list and the options
+  form called each other, an implicit Prototype global was used; it is now one flow (load the types, select the type
+  of the directive, load its form once).
 - The admin styles of the module were never compiled (`_extend.less` is only read in themes; now `_module.less`)
 - Keep the widget when its preview cannot be rendered: a widget without a `previewTemplates` mapping could not be saved in the CMS Widget element (#23, #24 by @lucafuser)
 - A select with a `source_model` was always saved with its first option (#25, #26 by @lucafuser)
@@ -28,14 +99,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - A value containing `{` or `}` was shown url-encoded when the element was opened again (Magento url-encodes such values in the directive)
 - Errors of the CMS Widget form (for example a widget that can't be built) are now shown in the form instead of the save silently doing nothing
 - Previews of widgets without `previewJs` contained an empty `x-magento-init` script; the preview assets are always rendered through the secure HTML renderer
-- XML comments inside `previewTemplates` or `previewBlockArguments` broke the widget configuration
 - Text values reached the widget escaped twice, so a template printing them with `escapeHtml()` showed `Tom &amp; Jerry` for "Tom & Jerry": the element stores the directive as the text of its div, which Page Builder HTML-encodes once more, and the CMS filter passed that layer on. The storefront now removes it before the directive is read, so the widget gets its values escaped once, like a widget instance of Magento itself. Saved content is not changed; elements saved before this version render correctly as well.
 - Re-opening a CMS Widget element loaded its options form twice (and the widget type list twice); edits made before the second load were lost
 - The CMS Widget form was labelled "Text"; the `Metadata` controller declares `HttpPostActionInterface`
 - With Hyvä Widgets installed no CMS Widget element could be saved (`TypeError: trim(): Argument #1 ($string) must be of type string, true given`): the `pagebuilder_widget_directive` parameter is now a string
 - Values that Magento's directive parser changes are url-encoded when a widget is saved, in the CMS Widget element and with the editor's "Insert Widget" button: `%` sequences were decoded (`100%25` showed as `100%`, a link lost its `%20`), a `"` in a value with braces cut the value and the following ones, and with Hyvä Widgets installed a value with a line break had its `"` changed to `'` and lost everything after a `}}` (`{{media url="..."}}` images in a WYSIWYG). See the README, "Values Magento's directive parser would change". Widgets already saved change only when they are saved again.
 - "Insert Widget": a value with a double quote was cut at the quote when the widget was opened again in a Page Builder Text element (Page Builder writes the quote as `\"` while editing), and saving the dialog stored it cut. The dialog now reads the values with a mixin, and shows url-encoded values decoded.
-- README: closing tag of the `previewJs` example, and the `previewAssets` note moved to the `previewJs` section
 
 # 1.5.0 - 2026-05-14
 ### Added

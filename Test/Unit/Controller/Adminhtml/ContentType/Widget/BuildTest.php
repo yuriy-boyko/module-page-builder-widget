@@ -41,17 +41,32 @@ class BuildTest extends TestCase
                 ['value' => 'two', 'label' => 'Two'],
             ]]),
             'enabled' => new DataObject(['type' => 'select', 'values' => [], 'source_model' => Yesno::class]),
+            'tags' => new DataObject(['type' => 'multiselect']),
+            'rows' => new DataObject(['type' => 'label']),
         ]]);
     }
 
     public function testUnknownParametersAreDroppedInsteadOfFailing(): void
     {
         $params = $this->build->sanitizeWidgetParams(
-            ['title' => 'Hello', 'not_declared' => 'x', 'pagebuilder_widget_directive' => true],
+            ['title' => 'Hello', 'not_declared' => 'x', 'pagebuilder_widget_directive' => '1'],
             $this->widgetConfig()
         );
 
-        $this->assertSame(['title' => 'Hello', 'pagebuilder_widget_directive' => true], $params);
+        // pagebuilder_widget_directive was added by 1.x to every directive: not a parameter any more
+        $this->assertSame(['title' => 'Hello'], $params);
+    }
+
+    public function testThePreviewOptionsParameterIsDroppedEvenWhenTheWidgetDeclaresIt(): void
+    {
+        $config = $this->widgetConfig();
+        $parameters = $config->getData('parameters');
+        $parameters['pagebuilder_preview'] = new DataObject(['type' => 'label', 'visible' => '0']);
+        $config->setData('parameters', $parameters);
+
+        $params = $this->build->sanitizeWidgetParams(['title' => 'Hello', 'pagebuilder_preview' => 'x'], $config);
+
+        $this->assertSame(['title' => 'Hello'], $params);
     }
 
     public function testSelectsKeepAnAllowedValue(): void
@@ -86,5 +101,16 @@ class BuildTest extends TestCase
         $params = $this->build->sanitizeWidgetParams(['title' => '{x} "q" & &amp;'], $this->widgetConfig());
 
         $this->assertSame('{x} &quot;q&quot; &amp; &amp;', $params['title']);
+    }
+
+    public function testEveryStringOfAListOrOfRowsIsSanitized(): void
+    {
+        $params = $this->build->sanitizeWidgetParams([
+            'tags' => ['a&b', '<b>x</b>'],
+            'rows' => ['1' => ['title' => 'T & C', 'list' => ['"q"'], 'object' => 5]],
+        ], $this->widgetConfig());
+
+        $this->assertSame(['a&amp;b', '&lt;b&gt;x&lt;/b&gt;'], $params['tags']);
+        $this->assertSame(['1' => ['title' => 'T &amp; C', 'list' => ['&quot;q&quot;'], 'object' => '']], $params['rows']);
     }
 }

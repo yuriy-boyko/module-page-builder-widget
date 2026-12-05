@@ -1,157 +1,214 @@
+/**
+ * The "Widget Type" select and the options form of a CMS Widget element. The element value is the widget directive:
+ * the form reads its values back from it and "Save" builds a new one (Build controller).
+ *
+ * Flow: renderWidgetBuilder() loads the widget types, then selects the type of the directive (or nothing); selecting a
+ * type loads its options form (Options controller, Magento's widget options form) with the directive's values.
+ */
 define([
     'jquery',
     'underscore',
-    'ko',
     'Magento_Ui/js/form/element/abstract',
     'Magento_PageBuilder/js/config',
     'mage/translate',
     'mage/utils/objects'
-], function ($, _, ko, Abstract, Config, $t, objectUtils) {
+], function ($, _, Abstract, Config, $t, objectUtils) {
     'use strict';
 
     return Abstract.extend({
-        chooserOptions: [{
-            'type': '',
-            'code': '',
-            'name': $t('-- Please Select --'),
-            'description': ''
-        }],
-        preview: null,
-        errorMessage: null,
-        formWidgetCode: null,
-        optionsRequest: null,
-        selectedWidgetCode: '',
-        saveIsAvailable: false,
-        selectedWidgetDescription: '',
-        widgetHtmlForm: null,
-        savedWidgetHtmlForm: null,
-        widgetData: {},
-        messages: {
-            UNKOWN_ERROR: $t('Sorry, there was an error getting requested content. ' +
-                'Please contact the store owner.'),
-            UNKNOWN_SELECTION: $t('The currently selected widget does not exist.')
-        },
         defaults: {
             elementTmpl: 'MageOS_PageBuilderWidget/form/element/widget-builder',
+            chooserOptions: [],
+            selectedWidgetCode: '',
+            selectedWidgetDescription: '',
+            saveIsAvailable: false,
+            errorMessage: null,
+            widgetHtmlForm: null,
+            // code of the widget whose options form is loaded (or loading)
+            formWidgetCode: null,
+            // number of the current opening of the element: answers to an earlier opening are ignored
+            openCount: 0
         },
-        requestData: {
-            method: 'POST',
-            data: {
-                'form_key': window.FORM_KEY
-            }
-        },
+        errorText: $t('Sorry, there was an error getting requested content. Please contact the store owner.'),
 
         /**
-         * Init observable on widget content
-         *
          * @returns {exports}
          */
         initObservable: function () {
-            let self = this;
             this._super();
-            this.observe('chooserOptions selectedWidgetCode saveIsAvailable '+
-                'selectedWidgetDescription errorMessage widgetHtmlForm widgetData');
-            this.selectedWidgetCode.subscribe(function(code) {
-                self.initWidget(code);
-            }, this);
+            this.observe('chooserOptions selectedWidgetCode selectedWidgetDescription saveIsAvailable errorMessage ' +
+                'widgetHtmlForm');
+            this.selectedWidgetCode.subscribe(this.selectWidget, this);
+
             return this;
         },
 
+        /**
+         * Called when the template is rendered (each time the element is opened)
+         */
+        renderWidgetBuilder: function () {
+            var type = this.parseDirective(this.value()).widget_type,
+                openCount = ++this.openCount;
+
+            // the form component is shared by every CMS Widget element: forget the previous element's form, so
+            // nothing is built from it before this element's form is loaded
+            this.formWidgetCode = null;
+            this.widgetHtmlForm(null);
+            this.loadTypes().done(function (options) {
+                var code = type ? (_.findWhere(options, {type: type}) || {code: ''}).code : '';
+
+                if (openCount !== this.openCount) {
+                    // the element was closed and another one opened meanwhile
+                    return;
+                }
+                this.chooserOptions(options);
+                // the select shows its first option once the options are rendered: select the widget again
+                this.selectedWidgetCode(code);
+                this.selectWidget(code);
+            }.bind(this)).fail(function () {
+                if (openCount === this.openCount) {
+                    this.chooserOptions([{type: '', code: '', name: $t('-- Please Select --'), description: ''}]);
+                    this.errorMessage(this.errorText);
+                }
+            }.bind(this));
+        },
+
+        /**
+         * The widget types (Metadata controller), the first one being "-- Please Select --" with an empty code
+         *
+         * @returns {jQuery.Promise}
+         */
+        loadTypes: function () {
+            return this.request('dataUrlConfigPath', {}).then(function (response) {
+                if (!_.isArray(response)) {
+                    return $.Deferred().reject().promise();
+                }
+
+                return response;
+            });
+        },
+
+        /**
+         * Shows the description and the options form of the selected widget
+         *
+         * @param {String} code
+         */
+        selectWidget: function (code) {
+            var option = code ? _.findWhere(this.chooserOptions(), {code: code}) : null,
+                values = {},
+                current;
+
+            this.saveIsAvailable(!!option);
+            this.selectedWidgetDescription(option ? option.description : '');
+            // once per selected widget: the select binding selects the same widget again on re-render, which must not
+            // reload the form and drop the edits made meanwhile
+            if (!option || this.formWidgetCode === code) {
+                return;
+            }
+            current = this.parseDirective(this.value());
+            if (current.widget_type === option.type) {
+                values = current.values;
+            }
+            this.loadWidgetForm(code, JSON.stringify({widget_type: option.type, values: values}));
+        },
+
+        /**
+         * @param {String} code
+         * @param {String} widgetJson {"widget_type": ..., "values": {...}}
+         */
+        loadWidgetForm: function (code, widgetJson) {
+            this.formWidgetCode = code;
+            this.request('formUrlConfigPath', {widget: widgetJson})
+                .done(function (response) {
+                    if (this.formWidgetCode === code) {
+                        this.errorMessage(null);
+                        this.widgetHtmlForm(response);
+                    }
+                }.bind(this))
+                .fail(function () {
+                    if (this.formWidgetCode === code) {
+                        this.formWidgetCode = null;
+                        this.errorMessage(this.errorText);
+                    }
+                }.bind(this));
+        },
+
+        /**
+         * "Save Widget Configuration"
+         */
         updateValue: function () {
             this.prepareForSave().fail(function () {});
         },
 
+        /**
+         * Builds the directive of the open options form (also called by the form provider before the element is saved)
+         *
+         * @returns {jQuery.Promise}
+         */
         prepareForSave: function () {
-            let $form = $('#widgetForm' + this.uid);
+            var $form = $('#widgetForm' + this.uid),
+                option = _.findWhere(this.chooserOptions(), {code: this.selectedWidgetCode()}),
+                params;
 
-            if (!this.saveIsAvailable() || !$form.length || this.widgetHtmlForm() === null) {
+            if (!this.saveIsAvailable() || !option || !$form.length || this.widgetHtmlForm() === null) {
                 return $.Deferred().resolve().promise();
             }
+            if (!this.validateForm($form)) {
+                return $.Deferred().reject().promise();
+            }
+            params = this.serializeElements($form.find(':input').filter(function () {
+                return !$(this).closest('.skip-submit, .no-display').length;
+            }).get());
+            params.widget_type = option.type;
 
-            return this.submitWidgetForm($form);
+            return this.request('saveFormUrlConfigPath', params).then(function (response) {
+                if (!response || !response.widgetDeclaration) {
+                    return $.Deferred().reject().promise();
+                }
+                this.errorMessage(null);
+                // the directive is the only copy of the widget: the form reads its values back from it
+                this.value(response.widgetDeclaration);
+
+                return response;
+            }.bind(this)).fail(function () {
+                this.errorMessage(this.errorText);
+            }.bind(this));
         },
 
-        submitWidgetForm: function ($form) {
-            let deferred = $.Deferred(),
-                validationResult,
-                self = this;
-
-            if (!$form.length) {
-                return deferred.resolve().promise();
-            }
-
+        /**
+         * Validates the options form (not named validate(): that is the UI element's own validation, run by the form)
+         *
+         * @param {jQuery} $form
+         * @returns {Boolean}
+         */
+        validateForm: function ($form) {
             $.data($form[0], 'validator', null);
-
             $form.validate({
-                /**
-                 * Ignores elements with .skip-submit, .no-display ancestor elements
-                 */
                 ignore: function () {
-                    return jQuery(this).closest('.skip-submit, .no-display').length;
+                    return $(this).closest('.skip-submit, .no-display').length;
                 },
                 errorClass: 'mage-error'
             });
 
-            validationResult = $form.valid();
+            return $form.valid();
+        },
 
-            if (!validationResult) {
-                return deferred.reject().promise();
-            }
-
-            let formElements = [],
-                i = 0;
-            Form.getElements($form[0]).each(function (e) {
-
-                if (jQuery(e).closest('.skip-submit, .no-display').length === 0) {
-                    formElements[i] = e;
-                    i++;
-                }
-            });
-
-            let params = this.serializeElements(formElements);
-            let widgetData = this.getWidgetData();
-            params["form_key"] = window.FORM_KEY;
-            params["widget_type"] = widgetData.type;
-            this.widgetData(params);
-
-            let requestData = {
-                method: 'POST',
-                data: params
-            };
-            if (_.isEmpty(params["widget_type"])) {
-                return deferred.resolve().promise();
-            }
+        /**
+         * POST to one of the configured URLs, with the admin spinner
+         *
+         * @param {String} urlConfigPath
+         * @param {Object} data
+         * @returns {jQuery.Promise}
+         */
+        request: function (urlConfigPath, data) {
             $('body').trigger('processStart');
-            $.ajax(objectUtils.nested(Config.getConfig(), this.saveFormUrlConfigPath), requestData)
-                .always(function () {
-                    $('body').trigger('processStop');
-                }.bind(this))
-                .done(function (response) {
-                    if (
-                        !response ||
-                        _.isUndefined(response.widgetDeclaration) ||
-                        response.widgetDeclaration === null ||
-                        _.isUndefined(response.widgetData) ||
-                        response.widgetData === null
-                    ) {
-                        self.errorMessage(this.messages.UNKOWN_ERROR);
-                        deferred.reject();
 
-                        return;
-                    }
-
-                    self.errorMessage(null);
-                    // the directive is the only copy of the widget: the form reads its values back from it
-                    self.value(response.widgetDeclaration);
-                    deferred.resolve(response);
-
-                }.bind(this))
-                .fail(function () {
-                    self.errorMessage(this.messages.UNKOWN_ERROR);
-                    deferred.reject();
-                }.bind(this));
-
-            return deferred.promise();
+            return $.ajax(objectUtils.nested(Config.getConfig(), this[urlConfigPath]), {
+                method: 'POST',
+                data: $.extend({}, data, {'form_key': window.FORM_KEY})
+            }).always(function () {
+                $('body').trigger('processStop');
+            });
         },
 
         /**
@@ -161,7 +218,7 @@ define([
          * @returns {{widget_type: String, values: Object}}
          */
         parseDirective: function (directive) {
-            let regex = /(\w+)="([^"]*)"/g,
+            var regex = /(\w+)="([^"]*)"/g,
                 result = {widget_type: '', values: {}},
                 match;
 
@@ -192,216 +249,35 @@ define([
             }
         },
 
-        getWidgetData: function () {
-            let widgetCode = this.selectedWidgetCode();
-            let widgetData = {
-                'type': '',
-                'code': $t('-- Please Select --'),
-                'name': $t('-- Please Select --'),
-                'description': ''
-            };
-            _.forEach(this.chooserOptions(), function(option) {
-                if (option.code === widgetCode) {
-                    widgetData = option;
-                }
-            });
-            return widgetData;
-        },
-
+        /**
+         * @param {HTMLElement[]} elements
+         * @returns {Object} values by field name; fields named "name[]" give a list
+         */
         serializeElements: function (elements) {
-            let result = {};
+            var result = {};
 
-            for (let i = 0; i < elements.length; i++) {
-                let element = elements[i],
-                    value;
+            _.each(elements, function (element) {
+                var value, listKey;
 
                 if (element.disabled || !element.name || element.type === 'file'
                     || element.type === 'submit' || element.type === 'button'
+                    || (element.type === 'checkbox' || element.type === 'radio') && !element.checked
                 ) {
-                    continue;
+                    return;
                 }
-                if ((element.type === 'checkbox' || element.type === 'radio') && !element.checked) {
-                    continue;
-                }
-
                 value = $(element).val();
-
                 if (value === null || value === undefined) {
-                    continue;
+                    return;
                 }
-
                 if (/\[\]$/.test(element.name)) {
-                    let listKey = element.name.slice(0, -2);
-
+                    listKey = element.name.slice(0, -2);
                     result[listKey] = (result[listKey] || []).concat(value);
                 } else {
                     result[element.name] = value;
                 }
-            }
+            });
 
             return result;
-        },
-
-        renderWidgetBuilder: function () {
-            this.formWidgetCode = null;
-            this.optionsRequest = null;
-            if (_.isEmpty(this.value())) {
-                this.renderWidgetSelect();
-            } else {
-                // the widget is selected (and its form loaded) once the widget list tells its code
-                this.renderWidgetSelect('', this.parseDirective(this.value()).widget_type);
-            }
-        },
-
-        /**
-         * Loads the options form of a widget, once per selected widget: re-opening an element selects its widget type
-         * again (through the type list and the select binding), which must not reload the form and drop the edits made
-         * meanwhile.
-         *
-         * @param {String} widgetCode
-         * @param {String} widgetJson {"widget_type": ..., "values": {...}}
-         */
-        loadWidgetForm: function (widgetCode, widgetJson) {
-            let requestData;
-
-            if (this.formWidgetCode === widgetCode) {
-                return;
-            }
-            this.formWidgetCode = widgetCode;
-            requestData = $.extend(true, {}, this.requestData);
-            requestData.data.widget = widgetJson;
-
-            $('body').trigger('processStart');
-            $.ajax(objectUtils.nested(Config.getConfig(), this.formUrlConfigPath), requestData)
-                .always(function () {
-                    $('body').trigger('processStop');
-                }.bind(this))
-                .done(function (response) {
-                    if (this.formWidgetCode === widgetCode) {
-                        this.errorMessage(null);
-                        this.widgetHtmlForm(response);
-                    }
-                }.bind(this))
-                .fail(function () {
-                    if (this.formWidgetCode === widgetCode) {
-                        this.formWidgetCode = null;
-                        this.errorMessage(this.messages.UNKOWN_ERROR);
-                    }
-                }.bind(this));
-        },
-
-        /**
-         * @param {String} value code of the widget to select
-         * @param {String} type class of the widget to select, when its code is not known yet
-         */
-        renderWidgetSelect: function (value = '', type = '') {
-            let self = this,
-                loading = this.optionsRequest !== null && this.optionsRequest.state() === 'pending';
-
-            if (!loading) {
-                // set before selectedWidgetCode, whose subscription calls this method again
-                this.optionsRequest = $.Deferred();
-            }
-            if (_.isEmpty(value)) {
-                this.saveIsAvailable(false);
-            } else {
-                this.saveIsAvailable(true);
-                this.selectedWidgetCode(value);
-            }
-            if (loading) {
-                return;
-            }
-            $('body').trigger('processStart');
-            $.ajax(objectUtils.nested(Config.getConfig(), this.dataUrlConfigPath), this.requestData)
-                .always(function () {
-                    $('body').trigger('processStop');
-                }.bind(this))
-                .done(function (response) {
-                    if (!_.isArray(response) || response.error) {
-                        this.chooserOptions([{
-                            'type': '',
-                            'code': $t('-- Please Select --'),
-                            'name': $t('-- Please Select --'),
-                            'description': ''
-                        }]);
-                        this.errorMessage(this.messages.UNKOWN_ERROR);
-
-                        return;
-                    }
-                    if (_.isEmpty(value) && !_.isEmpty(type)) {
-                        value = (_.findWhere(response, {type: type}) || {code: ''}).code;
-                    }
-                    _.each(response, function(item, index) {
-                        response[index].selected = false;
-                        if (_.isEmpty(item.code)) {
-                            response[index].code = $t('-- Please Select --');
-                        }
-                        if (value === item.code) {
-                            if (value !== $t('-- Please Select --')) {
-                                response[index].selected = true;
-                                self.saveIsAvailable(true);
-                                self.selectedWidgetCode(value);
-                            }
-                        }
-                    });
-                    this.chooserOptions(response);
-                    // rendering the options resets the select to its first option: select the widget again (the
-                    // options form of the same widget is not loaded again, see loadWidgetForm)
-                    if (!_.isEmpty(value) && value !== $t('-- Please Select --') && this.selectedWidgetCode() !== value) {
-                        this.selectedWidgetCode(value);
-                    }
-                }.bind(this))
-                .fail(function () {
-                    this.chooserOptions([{
-                        'type': '',
-                        'code': $t('-- Please Select --'),
-                        'name': $t('-- Please Select --'),
-                        'description': ''
-                    }]);
-                    this.errorMessage(this.messages.UNKOWN_ERROR);
-                }.bind(this))
-                .always(function () {
-                    this.optionsRequest.resolve();
-                }.bind(this));
-        },
-
-        initWidget: function (widgetCode) {
-            let self = this,
-                selectedWidget = null;
-
-            if (
-                widgetCode !== $t('-- Please Select --') && this.chooserOptions().length < 2
-            ) {
-                this.renderWidgetSelect(widgetCode);
-            }
-
-            if (!_.isEmpty(widgetCode) && widgetCode !== $t('-- Please Select --')) {
-                this.saveIsAvailable(true);
-            } else {
-                this.saveIsAvailable(false);
-            }
-            _.forEach(this.chooserOptions(), function (option) {
-                if (option.code === widgetCode) {
-                    self.selectedWidgetDescription(option.description);
-                    selectedWidget = JSON.stringify({
-                        "widget_type": option.type,
-                        "values": {}
-                    });
-                }
-            });
-            if (selectedWidget === null) {
-                this.selectedWidgetDescription('');
-
-                return;
-            }
-            if (!_.isEmpty(this.value())) {
-                let currentValue = this.parseDirective(this.value());
-
-                if (currentValue.widget_type === JSON.parse(selectedWidget).widget_type) {
-                    selectedWidget = JSON.stringify(currentValue);
-                }
-            }
-            this.loadWidgetForm(widgetCode, selectedWidget);
         }
     });
 });

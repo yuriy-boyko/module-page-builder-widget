@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace MageOS\PageBuilderWidget\Plugin;
 
 use Magento\Framework\Escaper;
+use MageOS\PageBuilderWidget\Model\Preview\PreviewOptions;
 use Magento\Widget\Model\Widget;
 
 /**
@@ -19,6 +20,8 @@ use Magento\Widget\Model\Widget;
  * Values with braces, `%` or a line break are HTML-escaped the way Magento escapes every other value, then url-encoded. Magento leaves the encoded
  * value as it is, and the widget receives what it receives for any other value. Used by "Insert Widget" in the editors
  * and by the CMS Widget element.
+ *
+ * The hidden "pagebuilder_preview" parameter (the widget's stage preview options) is never written to a directive.
  */
 class EncodeWidgetDirectiveValues
 {
@@ -40,7 +43,12 @@ class EncodeWidgetDirectiveValues
      */
     public function beforeGetWidgetDeclaration(Widget $subject, $type, $params = [], $asIs = true): array
     {
-        return [$type, is_array($params) ? $this->encode($params) : $params, $asIs];
+        if (is_array($params)) {
+            unset($params[PreviewOptions::PARAMETER]);
+            $params = $this->encode($params);
+        }
+
+        return [$type, $params, $asIs];
     }
 
     /**

@@ -9,12 +9,15 @@ use Magento\Widget\Block\BlockInterface;
 use Magento\Widget\Model\Template\Filter;
 
 /**
- * The storefront widget filter, plus the preview options a widget may declare in widget.xml (previewTemplates,
- * previewBlock, previewBlockArguments, previewCss, previewJs). Without them a widget is rendered exactly as on the
- * storefront.
+ * The storefront widget filter, plus the preview options a widget may declare in widget.xml (templates, block,
+ * arguments, objects, css, js of its hidden "pagebuilder_preview" parameter, see PreviewOptions). Without them a widget
+ * is rendered exactly as on the storefront.
  */
 class WidgetFilter extends Filter
 {
+    /** Stateless; created here so the parent's long constructor doesn't have to be repeated */
+    private ?PreviewOptions $previewOptions = null;
+
     /** @var list<string> */
     private array $previewCss = [];
 
@@ -49,18 +52,20 @@ class WidgetFilter extends Filter
             return parent::generateWidget($construction);
         }
         $config = $this->_widget->getConfigAsObject($type);
-        $this->collectAssets($config);
+        $options = $this->getPreviewOptionsReader()->get($config);
+        $this->collectAssets($options);
 
-        $previewTemplate = $this->findPreviewTemplate($config, $params);
-        $previewBlock = (string)$config->getData('previewBlock');
-        if ($previewTemplate === null && $previewBlock === '' && !$config->getData('previewBlockArguments')) {
+        $previewTemplate = $this->findPreviewTemplate($options['templates'], $config, $params);
+        $previewBlock = $options['block'];
+        if (!$this->getPreviewOptionsReader()->changesBlock($options)) {
             return parent::generateWidget($construction);
         }
 
         if (isset($this->_storeId) && !isset($params['store_id'])) {
             $params['store_id'] = $this->_storeId;
         }
-        $params = $this->applyPreviewBlockArguments($config, $params);
+        unset($params[PreviewOptions::PARAMETER]);
+        $params = $this->applyPreviewBlockArguments($options, $params);
         $block = $this->_layout->createBlock($previewBlock !== '' ? $previewBlock : $type, null, ['data' => $params]);
         if (!$block instanceof BlockInterface) {
             return '';
@@ -78,40 +83,40 @@ class WidgetFilter extends Filter
     }
 
     /**
+     * @param array<string, string> $templates preview template per widget template
      * @param array<string, mixed> $params
      */
-    private function findPreviewTemplate(DataObject $config, array $params): ?string
+    private function findPreviewTemplate(array $templates, DataObject $config, array $params): ?string
     {
-        $templates = (array)$config->getData('previewTemplates');
         if ($templates === []) {
             return null;
         }
-        $template = $params['template'] ?? ($config->getData('parameters')['template']['value'] ?? null);
+        $template = $params['template'] ?? null;
+        if (!is_string($template) || $template === '') {
+            $parameters = $config->getData('parameters');
+            $default = is_array($parameters) ? ($parameters['template'] ?? null) : null;
+            $template = $default instanceof DataObject ? $default->getData('value') : null;
+        }
         if (!is_string($template) || $template === '') {
             return null;
         }
-        $previewTemplate = $templates[$template] ?? null;
 
-        return is_string($previewTemplate) && $previewTemplate !== '' ? $previewTemplate : null;
+        return $templates[$template] ?? null;
     }
 
     /**
+     * @param array{arguments: array<string, mixed>, objects: array<string, string>} $options
      * @param array<string, mixed> $params
      * @return array<string, mixed>
      */
-    private function applyPreviewBlockArguments(DataObject $config, array $params): array
+    private function applyPreviewBlockArguments(array $options, array $params): array
     {
-        foreach ((array)$config->getData('previewBlockArguments') as $key => $argument) {
-            if (!is_array($argument) || !array_key_exists('value', $argument)) {
-                continue;
-            }
-            if (($argument['type'] ?? '') !== 'object') {
-                $params[$key] = $argument['value'];
-                continue;
-            }
-            $class = (string)$argument['value'];
+        foreach ($options['arguments'] as $key => $value) {
+            $params[$key] = $value;
+        }
+        foreach ($options['objects'] as $key => $class) {
             // the parent's constructor takes no object manager, and the classes are named in widget.xml
-            // phpcs:ignore Magento2.Security.Superglobal,Magento2.Classes.DiscouragedDependencies
+            // phpcs:ignore Magento2.Classes.DiscouragedDependencies
             $params[$key] = class_exists($class) || interface_exists($class)
                 ? \Magento\Framework\App\ObjectManager::getInstance()->get($class)
                 : null;
@@ -120,16 +125,22 @@ class WidgetFilter extends Filter
         return $params;
     }
 
-    private function collectAssets(DataObject $config): void
+    /**
+     * @param array{css: string, js: string} $options
+     */
+    private function collectAssets(array $options): void
     {
-        $css = (string)$config->getData('previewCss');
-        if ($css !== '') {
-            $this->previewCss[] = $this->_assetRepo->getUrl($css);
+        if ($options['css'] !== '') {
+            $this->previewCss[] = $this->_assetRepo->getUrl($options['css']);
         }
-        $js = (string)$config->getData('previewJs');
-        if ($js !== '') {
-            $this->previewJs[] = $this->_assetRepo->getUrl($this->toAssetId($js));
+        if ($options['js'] !== '') {
+            $this->previewJs[] = $this->_assetRepo->getUrl($this->toAssetId($options['js']));
         }
+    }
+
+    private function getPreviewOptionsReader(): PreviewOptions
+    {
+        return $this->previewOptions ??= new PreviewOptions();
     }
 
     /**

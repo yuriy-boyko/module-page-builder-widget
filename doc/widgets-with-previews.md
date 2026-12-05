@@ -52,16 +52,17 @@ What this means for a widget:
 
 ## Preview options
 
-Declared in the widget's `etc/widget.xml`. They change only the stage preview, never the storefront.
+Declared in the widget's `etc/widget.xml`, as the data of a hidden block parameter named `pagebuilder_preview`
+(Magento's own widget schema). They change only the stage preview, never the storefront.
 
 ```xml
 <widgets xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:noNamespaceSchemaLocation="urn:magento:module:MageOS_PageBuilderWidget:etc/widget.xsd">
+         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Widget:etc/widget.xsd">
     <widget id="vendor_module_slider" class="Vendor\Module\Block\Widget\Slider">
         <label translate="true">Slider</label>
         <description translate="true">Image slider</description>
         <parameters>
-            <!-- previewTemplates are looked up by the value of the "template" parameter -->
+            <!-- preview templates are looked up by the value of the "template" parameter -->
             <parameter name="template" xsi:type="select" required="true" visible="false">
                 <label translate="true">Template</label>
                 <options>
@@ -71,31 +72,63 @@ Declared in the widget's `etc/widget.xml`. They change only the stage preview, n
                 </options>
             </parameter>
             <!-- ... the widget's own parameters ... -->
+            <parameter name="pagebuilder_preview" xsi:type="block" visible="false">
+                <block class="MageOS\PageBuilderWidget\Block\Adminhtml\Widget\PreviewOptions">
+                    <data>
+                        <item name="templates" xsi:type="array">
+                            <item name="Vendor_Module::widget/slider.phtml" xsi:type="string">Vendor_Module::widget/slider-preview.phtml</item>
+                        </item>
+                        <item name="css" xsi:type="string">Vendor_Module::css/slider-preview.css</item>
+                        <item name="js" xsi:type="string">Vendor_Module::js/slider-preview.js</item>
+                    </data>
+                </block>
+            </parameter>
         </parameters>
-        <previewTemplates>
-            <previewTemplate name="Vendor_Module::widget/slider.phtml" xsi:type="string">Vendor_Module::widget/slider-preview.phtml</previewTemplate>
-        </previewTemplates>
-        <previewCss>Vendor_Module::css/slider-preview.css</previewCss>
-        <previewJs>Vendor_Module::js/slider-preview.js</previewJs>
     </widget>
 </widgets>
 ```
 
-| Option | Use it for | Notes |
-| --- | --- | --- |
-| `previewTemplates` | a simpler template for the stage, e.g. a static first slide | Keyed by the value of the widget's `template` parameter (the directive's value, or the parameter's default). A widget without a `template` parameter can't use it; use `previewBlock`. The preview template must exist in the frontend area (`view/frontend` or `view/base`); one that doesn't resolve is ignored and the widget's template is used. |
-| `previewCss` | styles that only the stage needs | A static file of the storefront theme (`Vendor_Module::css/file.css`), added after the theme's styles in this widget's iframe only. |
-| `previewJs` | a widget that really needs a script to show its first state | A static file (`Vendor_Module::js/file.js`, or the RequireJS name `Vendor_Module/js/file`), loaded as a plain `<script>` after the widget's HTML. **Turns scripts on for this widget's iframe** (and the inline scripts of its HTML). RequireJS, Alpine and the theme's scripts are still not loaded: the file must work on its own. It runs in a same-origin frame of the admin page, so it must be your module's own code, never anything taken from content. |
-| `previewBlock` | a different block class for the stage | Gets the same parameters as the widget's block (plus `store_id`). Must implement `BlockInterface`. |
-| `previewBlockArguments` | extra data for the block, e.g. a view model | Like layout arguments: `<argument name="viewModel" xsi:type="object">Vendor\Module\ViewModel\X</argument>` creates the class; other types are set as they are. |
+No XML comments inside `<block>` or `<data>`: Magento's widget config converter fails on them (comments between
+parameters are fine).
 
-Prefer, in this order: nothing → `previewTemplates` (or `previewCss`) → `previewBlock` → `previewJs`.
+| Option (item name) | Use it for | Notes |
+| --- | --- | --- |
+| `templates` | a simpler template for the stage, e.g. a static first slide | An array keyed by the value of the widget's `template` parameter (the directive's value, or the parameter's default). A widget without a `template` parameter can't use it; use `block`. The preview template must exist in the frontend area (`view/frontend` or `view/base`); one that doesn't resolve is ignored and the widget's template is used. |
+| `css` | styles that only the stage needs | A static file of the storefront theme (`Vendor_Module::css/file.css`), added after the theme's styles in this widget's iframe only. |
+| `js` | a widget that really needs a script to show its first state | A static file (`Vendor_Module::js/file.js`, or the RequireJS name `Vendor_Module/js/file`), loaded as a plain `<script>` after the widget's HTML. **Turns scripts on for this widget's iframe** (and the inline scripts of its HTML). RequireJS, Alpine and the theme's scripts are still not loaded: the file must work on its own. It runs in a same-origin frame of the admin page, so it must be your module's own code, never anything taken from content. |
+| `block` | a different block class for the stage | Gets the same parameters as the widget's block (plus `store_id`). Must implement `BlockInterface`. |
+| `arguments` | extra data for the block | An array; each item is set on the block as it is (a string, or an array of strings). |
+| `objects` | a view model or another object for the block | An array; each item names a class, which is created and set on the block. |
+
+Prefer, in this order: nothing → `templates` (or `css`) → `block` → `js`.
+
+The parameter is removed from the widget forms ("Insert Widget…", the CMS Widget element, widget instances) and is
+never written to a directive. Its items are merged by name, so another module's `widget.xml` can add or change one
+option of a widget.
 
 ### Dependency
 
-Preview options are elements of this module's widget schema. Magento's own schema rejects them, so a module whose
-`widget.xml` declares preview options must require `mage-os/module-page-builder-widget` in its `composer.json` and list
-`MageOS_PageBuilderWidget` in the `<sequence>` of its `etc/module.xml`. A widget without preview options needs neither.
+The parameter's block class (`MageOS\PageBuilderWidget\Block\Adminhtml\Widget\PreviewOptions`) belongs to this
+module, so a module whose `widget.xml` declares preview options must require `mage-os/module-page-builder-widget` in
+its `composer.json` and list `MageOS_PageBuilderWidget` in the `<sequence>` of its `etc/module.xml`. A widget without
+preview options needs neither.
+
+### Upgrading from 1.x
+
+Version 1.x had its own widget schema with the elements `<previewTemplates>`, `<previewBlock>`,
+`<previewBlockArguments>`, `<previewCss>` and `<previewJs>`. Since 2.0 Magento's own schema and config converter are
+used. A file that still has the old elements keeps working without its preview options, and the system log names it
+(a transition aid that will be removed in a later major version). Move them into the parameter:
+
+| 1.x element | 2.0 item |
+| --- | --- |
+| `<previewTemplates><previewTemplate name="A">B</previewTemplate></previewTemplates>` | `<item name="templates" xsi:type="array"><item name="A" xsi:type="string">B</item></item>` |
+| `<previewBlock>C</previewBlock>` | `<item name="block" xsi:type="string">C</item>` |
+| `<previewBlockArguments><argument name="x" xsi:type="string">v</argument>` | `<item name="arguments" xsi:type="array"><item name="x" xsi:type="string">v</item></item>` |
+| `<argument name="vm" xsi:type="object">C</argument>` | `<item name="objects" xsi:type="array"><item name="vm" xsi:type="string">C</item></item>` |
+| `<previewCss>F</previewCss>` / `<previewJs>F</previewJs>` | `<item name="css" xsi:type="string">F</item>` / `<item name="js" xsi:type="string">F</item>` |
+
+and set `xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Widget:etc/widget.xsd"`.
 
 ## Hyvä: Tailwind classes
 
@@ -127,6 +160,6 @@ missing spacing or colours.
 
 - Don't make the widget depend on admin-only data or on being rendered in the admin; it is always rendered by the
   storefront.
-- Don't detect "preview mode" in the storefront template. Use `previewTemplates` or `previewBlock` instead.
+- Don't detect "preview mode" in the storefront template. Use the `templates` or `block` preview option instead.
 - Don't rely on scripts for the first view of the widget (it hurts the storefront's first paint too).
 - Don't put secrets or per-visitor data in the widget's HTML; previews are rendered without a visitor session.

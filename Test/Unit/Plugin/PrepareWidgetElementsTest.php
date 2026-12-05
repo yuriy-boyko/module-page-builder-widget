@@ -3,14 +3,14 @@ declare(strict_types=1);
 
 namespace MageOS\PageBuilderWidget\Test\Unit\Plugin;
 
-use MageOS\PageBuilderWidget\Plugin\WidgetContentSettingsCleanup;
+use MageOS\PageBuilderWidget\Plugin\PrepareWidgetElements;
 use PHPUnit\Framework\TestCase;
 
-class WidgetContentSettingsCleanupTest extends TestCase
+class PrepareWidgetElementsTest extends TestCase
 {
     private function clean(?string $content): ?string
     {
-        return (new WidgetContentSettingsCleanup())->afterGetContent(null, $content);
+        return (new PrepareWidgetElements())->afterGetContent(null, $content);
     }
 
     public function testPreviewIsRemovedAndTheDirectiveIsRestored(): void
@@ -32,5 +32,16 @@ class WidgetContentSettingsCleanupTest extends TestCase
         $this->assertSame($content, $this->clean($content));
         $this->assertNull($this->clean(null));
         $this->assertSame('', $this->clean(''));
+    }
+
+    public function testProductAndCategoryAttributesArePreparedBeforeTheTemplateFilter(): void
+    {
+        $plugin = new PrepareWidgetElements();
+        $stored = '<div data-content-type="widget">{{widget type="X" title="Tom &amp;amp; Jerry"}}</div>';
+        $expected = '<div data-content-type="widget">{{widget type="X" title="Tom &amp; Jerry"}}</div>';
+
+        $this->assertSame([null, $expected, 'description'], $plugin->beforeProductAttribute(null, null, $stored, 'description'));
+        $this->assertSame([null, $expected, 'description'], $plugin->beforeCategoryAttribute(null, null, $stored, 'description'));
+        $this->assertSame([null, 12.5, 'price'], $plugin->beforeProductAttribute(null, null, 12.5, 'price'));
     }
 }

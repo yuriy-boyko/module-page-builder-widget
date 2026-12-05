@@ -55,7 +55,8 @@ define([], function () {
         }
 
         /**
-         * Same as Magento's initOptionValues(), with the values read by parseWidgetCode().
+         * Same as Magento's initOptionValues() (lib/web/mage/adminhtml/wysiwyg/widget.js, copied from Magento 2.4.9),
+         * with the values read by parseWidgetCode(). Compare with that method when Magento changes it.
          */
         Widget.prototype.initOptionValues = function () {
             var e, widgetCode, values;
