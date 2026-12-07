@@ -5,11 +5,13 @@ namespace MageOS\PageBuilderWidget\Test\Unit\Controller\Adminhtml\ContentType\Wi
 
 use MageOS\PageBuilderWidget\Controller\Adminhtml\ContentType\Widget\Build;
 use Magento\Config\Model\Config\Source\Yesno;
+use Magento\Framework\Data\OptionSourceInterface;
 use Magento\Framework\DataObject;
 use Magento\Framework\Escaper;
 use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -18,6 +20,16 @@ use PHPUnit\Framework\TestCase;
 #[AllowMockObjectsWithoutExpectations]
 class BuildTest extends TestCase
 {
+    private const SOURCE_MODEL = 'Vendor\\Module\\Model\\Source\\Options';
+
+    /**
+     * A plain label entry, whose key is the option value, mixed with a value/label entry
+     */
+    private const MIXED_OPTIONS = ['summer' => 'Summer', ['value' => 'winter', 'label' => 'Winter']];
+
+    /** @var array<mixed> what the source model SOURCE_MODEL returns */
+    private array $sourceOptions = [];
+
     /** @var Build */
     private Build $build;
 
@@ -28,7 +40,11 @@ class BuildTest extends TestCase
     {
         $objectManager = $this->createStub(ObjectManagerInterface::class);
         $objectManager->method('get')->willReturnCallback(
-            static fn (string $class) => $class === Yesno::class ? new Yesno() : null
+            fn (string $class) => match ($class) {
+                Yesno::class => new Yesno(),
+                self::SOURCE_MODEL => $this->sourceModel(),
+                default => null,
+            }
         );
         $build = (new ObjectManager($this))->getObject(Build::class, [
             'objectManager' => $objectManager,
@@ -142,5 +158,105 @@ class BuildTest extends TestCase
             ['1' => ['title' => 'T &amp; C', 'list' => ['&quot;q&quot;'], 'object' => '']],
             $params['rows']
         );
+    }
+
+    /**
+     * Test a source model select keeps an allowed posted value, also of a plain label option
+     *
+     * Magento's select element renders an option given as a plain label with its array key as value.
+     *
+     * @param array<mixed> $sourceOptions
+     * @param string $posted
+     * @param string $expected
+     */
+    #[DataProvider('sourceModelSelectProvider')]
+    public function testSourceModelSelectKeepsAnAllowedPostedValue(
+        array $sourceOptions,
+        string $posted,
+        string $expected
+    ): void {
+        $this->sourceOptions = $sourceOptions;
+
+        $params = $this->build->sanitizeWidgetParams(
+            ['option' => $posted],
+            $this->optionConfig(['type' => 'select', 'values' => [], 'source_model' => self::SOURCE_MODEL])
+        );
+
+        $this->assertSame($expected, $params['option']);
+    }
+
+    /**
+     * Source model options, posted value, expected value
+     *
+     * @return iterable<string, array{array<mixed>, string, string}>
+     */
+    public static function sourceModelSelectProvider(): iterable
+    {
+        yield 'mixed: plain label key is kept' => [self::MIXED_OPTIONS, 'summer', 'summer'];
+        yield 'mixed: value/label entry is kept' => [self::MIXED_OPTIONS, 'winter', 'winter'];
+        yield 'mixed: unknown value falls back to the plain label key' => [self::MIXED_OPTIONS, 'autumn', 'summer'];
+    }
+
+    /**
+     * Test declared options keep the key of a plain label option
+     */
+    public function testDeclaredMixedOptionsKeepThePlainLabelKey(): void
+    {
+        $params = $this->build->sanitizeWidgetParams(
+            ['option' => 'summer'],
+            $this->optionConfig(['type' => 'select', 'values' => self::MIXED_OPTIONS])
+        );
+
+        $this->assertSame('summer', $params['option']);
+    }
+
+    /**
+     * Test grouped options fall back to the first value inside a group
+     */
+    public function testGroupedOptionsFallBackToTheFirstScalarValue(): void
+    {
+        $this->sourceOptions = [
+            ['label' => 'Seasons', 'value' => [['value' => 'spring', 'label' => 'Spring']]],
+            ['value' => 'other', 'label' => 'Other'],
+        ];
+        $config = $this->optionConfig(['type' => 'select', 'values' => [], 'source_model' => self::SOURCE_MODEL]);
+
+        $this->assertSame('other', $this->build->sanitizeWidgetParams(['option' => 'other'], $config)['option']);
+        $this->assertSame('spring', $this->build->sanitizeWidgetParams(['option' => 'invalid'], $config)['option']);
+    }
+
+    /**
+     * Test a select without options keeps the posted value
+     */
+    public function testSelectWithoutOptionsKeepsThePostedValue(): void
+    {
+        $params = $this->build->sanitizeWidgetParams(
+            ['option' => 'anything'],
+            $this->optionConfig(['type' => 'select'])
+        );
+
+        $this->assertSame('anything', $params['option']);
+    }
+
+    /**
+     * Widget config with one parameter "option"
+     *
+     * @param array<string, mixed> $paramConfig
+     * @return DataObject
+     */
+    private function optionConfig(array $paramConfig): DataObject
+    {
+        return new DataObject(['parameters' => ['option' => new DataObject($paramConfig)]]);
+    }
+
+    /**
+     * Source model returning $this->sourceOptions
+     */
+    private function sourceModel(): OptionSourceInterface
+    {
+        $source = $this->createStub(OptionSourceInterface::class);
+        $source->method('toOptionArray')->willReturnCallback(fn (): array => $this->sourceOptions);
+
+        return $source;
     }
 }

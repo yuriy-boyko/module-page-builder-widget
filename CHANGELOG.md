@@ -112,7 +112,8 @@ working.
   of the directive, load its form once).
 - The admin styles of the module were never compiled (`_extend.less` is only read in themes; now `_module.less`)
 - Keep the widget when its preview cannot be rendered: a widget without a `previewTemplates` mapping could not be saved in the CMS Widget element (#23, #24 by @lucafuser)
-- A select with a `source_model` was always saved with its first option (#25, #26 by @lucafuser)
+- A select with a `source_model` was always saved with its first option, and an option given as a plain label
+  (`key => label`, as Magento's select element accepts) was never accepted (#25, #26 by @lucafuser)
 - The widget form is serialized like a browser submit: with two fields of the same name the last one wins, unchecked checkboxes/radios and disabled fields are left out (#27, #28 by @lucafuser)
 - A value containing `{` or `}` was shown url-encoded when the element was opened again (Magento url-encodes such values in the directive)
 - Errors of the CMS Widget form (for example a widget that can't be built) are now shown in the form instead of the save silently doing nothing
