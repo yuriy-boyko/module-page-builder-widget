@@ -46,11 +46,13 @@ define([
         this.storeSubscription = previewContext.selectedStoreId.subscribe(function () {
             self.loadPreview();
         });
-        events.on('stage:viewportChangeAfter', function () {
-            if (self.widgetPreviewFrame) {
-                self.widgetPreviewFrame.layout();
-            }
-        }, this.eventNamespace);
+        ['stage:viewportChangeAfter', 'stage:viewportWidthChangeAfter'].forEach(function (name) {
+            events.on(name, function () {
+                if (self.widgetPreviewFrame) {
+                    self.widgetPreviewFrame.layout();
+                }
+            }, self.eventNamespace);
+        });
     }
 
     Preview.prototype = Object.create(BasePreview.prototype);

@@ -67,6 +67,38 @@ define([
     }
 
     /**
+     * The stage draws its own frame around the rows (the row is a bit narrower than the page). A widget that fills a
+     * full-width or full-bleed row is as wide as the page on the storefront, so it is shown that wide: it reaches
+     * over that frame. Otherwise the widget would wrap its text differently from the storefront.
+     *
+     * @param {HTMLElement} host
+     * @param {HTMLElement} container
+     * @returns {{width: Number, offset: Number}|null} width and (negative) left offset, null when not applicable
+     */
+    function getBleed(host, container) {
+        var row = host.closest('[data-content-type="row"]'),
+            canvas = host.closest('.pagebuilder-canvas'),
+            appearance = row ? row.getAttribute('data-appearance') : '',
+            rowBox,
+            canvasBox,
+            containerBox;
+
+        if (!row || !canvas || (appearance !== 'full-bleed' && appearance !== 'full-width')) {
+            return null;
+        }
+        rowBox = row.getBoundingClientRect();
+        canvasBox = canvas.getBoundingClientRect();
+        containerBox = container.getBoundingClientRect();
+        // only when the widget fills the whole row (not in a column next to others)
+        if (Math.abs(containerBox.width - rowBox.width) > 1 || Math.abs(containerBox.left - rowBox.left) > 1 ||
+            canvasBox.width <= rowBox.width) {
+            return null;
+        }
+
+        return {width: Math.floor(canvas.clientWidth), offset: Math.round(canvasBox.left - containerBox.left)};
+    }
+
+    /**
      * @param {HTMLElement} host
      * @param {Number} elementWidth
      * @returns {Number} width of the page the widget is on, for the active viewport
@@ -76,7 +108,13 @@ define([
             viewport = viewports[Config.getConfig('viewport')] || {},
             conditions = viewport.conditions || {},
             maxWidth = parseInt(conditions['max-width'], 10),
-            stage = host.closest('.pagebuilder-canvas') || host.closest('.pagebuilder-stage');
+            stage = host.closest('.pagebuilder-canvas') || host.closest('.pagebuilder-stage'),
+            customWidth = parseInt(Config.getConfig('viewportWidth'), 10);
+
+        // a width chosen in another module's width picker (preview only) wins over the viewport's own width
+        if (customWidth) {
+            return Math.max(customWidth, elementWidth);
+        }
 
         if (maxWidth) {
             return Math.max(maxWidth, elementWidth);
@@ -97,6 +135,7 @@ define([
             empty = document.createElement('div'),
             iframe = document.createElement('iframe'),
             elementWidth = innerWidth(container),
+            bleed = getBleed(host, container),
             height = 0,
             contentObserver = null,
             containerObserver,
@@ -129,8 +168,11 @@ define([
             if (destroyed || !host.isConnected) {
                 return;
             }
-            elementWidth = innerWidth(container);
+            bleed = getBleed(host, container);
+            elementWidth = bleed ? bleed.width : innerWidth(container);
             wrapper.style.width = elementWidth + 'px';
+            wrapper.style.marginLeft = bleed ? bleed.offset + 'px' : '';
+            wrapper.style.maxWidth = bleed ? 'none' : '100%';
             iframe.style.width = getPageWidth(host, elementWidth) + 'px';
             if (content) {
                 content.style.width = elementWidth + 'px';
@@ -168,6 +210,11 @@ define([
         host.innerHTML = '';
         host.appendChild(wrapper);
         host.appendChild(empty);
+        if (bleed) {
+            elementWidth = bleed.width;
+            wrapper.style.marginLeft = bleed.offset + 'px';
+            wrapper.style.maxWidth = 'none';
+        }
         wrapper.style.width = elementWidth + 'px';
         iframe.style.width = getPageWidth(host, elementWidth) + 'px';
         iframe.srcdoc = buildDocument(data, elementWidth);

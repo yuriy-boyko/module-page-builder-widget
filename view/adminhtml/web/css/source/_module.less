@@ -50,6 +50,12 @@
     }
 }
 
+//  Header buttons container: lets the selectors next to the viewport buttons be centered vertically
+.pagebuilder-stage-wrapper .viewport-buttons {
+    align-items: center;
+    display: flex;
+}
+
 //  "Preview widgets as" store view selector in the stage header, next to the viewport buttons
 @mageos-pbw-store-chevron: "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ffffff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
 
@@ -61,7 +67,6 @@
     gap: 10px;
     margin-left: 16px;
     padding-left: 16px;
-    vertical-align: middle;
 
     .mageos-pbw-preview-store-label {
         color: #c4c1bd;
