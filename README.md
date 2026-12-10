@@ -86,9 +86,13 @@ the store view's language, currency and URLs. Hyvä and Luma (and other themes) 
   requests signed by the admin of the same installation (HMAC with a key derived from the deployment's encryption
   key, valid for 60 seconds and once), and only `{{widget}}` directives.
 - **Shown in iframes.** Each preview is an iframe with the store's style sheets, so the theme's CSS and the admin's
-  never meet. The iframe is as wide as the page (the stage, or Page Builder's mobile width), the widget inside it as
-  wide as its element, the rest is clipped: a widget in a narrow column gets the breakpoints of the page, as on the
-  storefront. The iframe ignores the mouse, so the element's toolbar, editing and drag and drop work as usual.
+  never meet. The iframe is as wide as the page (the stage, a width chosen in a width picker such as
+  `MageOS_PageBuilderViewports` through the config value `viewportWidth` and the event `stage:viewportWidthChangeAfter`,
+  or Page Builder's mobile width), the widget inside it as wide as its element, the rest is clipped: a widget in a
+  narrow column gets the breakpoints of the page, as on the storefront. The stage draws editing frames around columns
+  that the storefront does not have, so a widget in a column (row > column group > column line > column) is laid out at
+  the width it has on the storefront and scaled down to fit its element; nesting deeper than that is not corrected.
+  The iframe ignores the mouse, so the element's toolbar, editing and drag and drop work as usual.
 - **No scripts.** Preview iframes don't run scripts, so they show what a visitor sees before the page's scripts run.
   A few default rules (`MageOS_PageBuilderWidget::css/preview.css`) show only the first slide of common sliders and
   hide Alpine's `x-cloak` parts. A widget that shows nothing without its scripts gets a note instead of an empty box.

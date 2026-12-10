@@ -38,7 +38,8 @@ define([
         return '<!DOCTYPE html><html><head><meta charset="utf-8">' +
             (data.baseUrl ? '<base href="' + escapeAttr(data.baseUrl) + '" target="_blank">' : '') +
             data.head + css +
-            '<style>html,body{background:transparent}.mageos-pbw-preview-content{box-sizing:border-box;' +
+            '<style>html,body{background:transparent}html{scrollbar-gutter:auto!important}' +
+            '.mageos-pbw-preview-content{box-sizing:border-box;' +
             'display:flow-root}</style>' +
             '</head><body class="' + escapeAttr(data.bodyClass) + '">' +
             '<div class="mageos-pbw-preview-content" style="width:' + width + 'px">' + item.html + '</div>' +
@@ -67,35 +68,41 @@ define([
     }
 
     /**
-     * The stage draws its own frame around the rows (the row is a bit narrower than the page). A widget that fills a
-     * full-width or full-bleed row is as wide as the page on the storefront, so it is shown that wide: it reaches
-     * over that frame. Otherwise the widget would wrap its text differently from the storefront.
+     * Width the widget gets on the storefront when it is in a column (row > column group > column line > column).
+     * The stage draws frames around the column group, the column line and the column (editing aids that the storefront
+     * does not have), so the element is narrower here than on the storefront. The share of the column in its line is
+     * the same in both, so the storefront width is that share of the page. Columns inside columns (more than that) are
+     * not corrected: the widget is shown at the width of its element.
      *
      * @param {HTMLElement} host
-     * @param {HTMLElement} container
-     * @returns {{width: Number, offset: Number}|null} width and (negative) left offset, null when not applicable
+     * @param {Number} elementWidth
+     * @param {Number} pageWidth
+     * @returns {Number} width to lay the widget out at (the element width when it needs no correction)
      */
-    function getBleed(host, container) {
-        var row = host.closest('[data-content-type="row"]'),
-            canvas = host.closest('.pagebuilder-canvas'),
-            appearance = row ? row.getAttribute('data-appearance') : '',
-            rowBox,
-            canvasBox,
-            containerBox;
+    function getStorefrontWidth(host, elementWidth, pageWidth) {
+        var column = host.closest('[data-content-type="column"]'),
+            line = column ? column.closest('[data-content-type="column-line"]') : null,
+            lineWidth,
+            columnBox,
+            columnStyle,
+            share;
 
-        if (!row || !canvas || (appearance !== 'full-bleed' && appearance !== 'full-width')) {
-            return null;
+        if (!column || !line || !line.parentElement || line.parentElement.closest('[data-content-type="column"]')) {
+            return elementWidth;
         }
-        rowBox = row.getBoundingClientRect();
-        canvasBox = canvas.getBoundingClientRect();
-        containerBox = container.getBoundingClientRect();
-        // only when the widget fills the whole row (not in a column next to others)
-        if (Math.abs(containerBox.width - rowBox.width) > 1 || Math.abs(containerBox.left - rowBox.left) > 1 ||
-            canvasBox.width <= rowBox.width) {
-            return null;
+        lineWidth = line.clientWidth;
+        columnBox = column.getBoundingClientRect();
+        columnStyle = window.getComputedStyle(column);
+        if (!lineWidth) {
+            return elementWidth;
+        }
+        share = (columnBox.width + (parseFloat(columnStyle.marginLeft) || 0) +
+            (parseFloat(columnStyle.marginRight) || 0)) / lineWidth;
+        if (!(share > 0) || share > 1.001) {
+            return elementWidth;
         }
 
-        return {width: Math.floor(canvas.clientWidth), offset: Math.round(canvasBox.left - containerBox.left)};
+        return Math.max(elementWidth, Math.round(pageWidth * share));
     }
 
     /**
@@ -134,8 +141,9 @@ define([
             wrapper = document.createElement('div'),
             empty = document.createElement('div'),
             iframe = document.createElement('iframe'),
-            elementWidth = innerWidth(container),
-            bleed = getBleed(host, container),
+            elementWidth = Math.min(innerWidth(container), host.clientWidth || Infinity),
+            contentWidth = elementWidth,
+            scale = 1,
             height = 0,
             contentObserver = null,
             containerObserver,
@@ -153,9 +161,24 @@ define([
             if (newHeight !== height) {
                 height = newHeight;
                 iframe.style.height = height + 'px';
-                wrapper.style.height = height + 'px';
+                wrapper.style.height = Math.ceil(height * scale) + 'px';
                 empty.style.display = height ? 'none' : '';
             }
+        }
+
+        /**
+         * Sets the widths: the widget is laid out at contentWidth (the width it has on the storefront) and shown at
+         * the width of its element, scaled down when it is wider
+         */
+        function applyWidths() {
+            var pageWidth = getPageWidth(host, elementWidth);
+
+            contentWidth = getStorefrontWidth(host, elementWidth, pageWidth);
+            scale = contentWidth > elementWidth ? elementWidth / contentWidth : 1;
+            wrapper.style.width = elementWidth + 'px';
+            iframe.style.width = Math.max(pageWidth, contentWidth) + 'px';
+            iframe.style.transformOrigin = '0 0';
+            iframe.style.transform = scale < 1 ? 'scale(' + scale + ')' : '';
         }
 
         /**
@@ -168,15 +191,12 @@ define([
             if (destroyed || !host.isConnected) {
                 return;
             }
-            bleed = getBleed(host, container);
-            elementWidth = bleed ? bleed.width : innerWidth(container);
-            wrapper.style.width = elementWidth + 'px';
-            wrapper.style.marginLeft = bleed ? bleed.offset + 'px' : '';
-            wrapper.style.maxWidth = bleed ? 'none' : '100%';
-            iframe.style.width = getPageWidth(host, elementWidth) + 'px';
+            elementWidth = Math.min(innerWidth(container), host.clientWidth || Infinity);
+            applyWidths();
             if (content) {
-                content.style.width = elementWidth + 'px';
+                content.style.width = contentWidth + 'px';
             }
+            height = -1;
             fitHeight();
         }
 
@@ -210,14 +230,8 @@ define([
         host.innerHTML = '';
         host.appendChild(wrapper);
         host.appendChild(empty);
-        if (bleed) {
-            elementWidth = bleed.width;
-            wrapper.style.marginLeft = bleed.offset + 'px';
-            wrapper.style.maxWidth = 'none';
-        }
-        wrapper.style.width = elementWidth + 'px';
-        iframe.style.width = getPageWidth(host, elementWidth) + 'px';
-        iframe.srcdoc = buildDocument(data, elementWidth);
+        applyWidths();
+        iframe.srcdoc = buildDocument(data, contentWidth);
 
         containerObserver = window.ResizeObserver ? new window.ResizeObserver(layout) : null;
         if (containerObserver) {
