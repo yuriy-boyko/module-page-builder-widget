@@ -19,6 +19,8 @@ class Metadata extends \Magento\Backend\App\AbstractAction implements HttpPostAc
     public const ADMIN_RESOURCE = 'MageOS_PageBuilderWidget::widget';
 
     /**
+     * Constructor
+     *
      * @param WidgetFactory $widgetFactory
      * @param Context $context
      */
@@ -29,6 +31,9 @@ class Metadata extends \Magento\Backend\App\AbstractAction implements HttpPostAc
         parent::__construct($context);
     }
 
+    /**
+     * The widgets the CMS Widget element can insert, as JSON
+     */
     public function execute()
     {
         $widgetChooserConfig = $this->getAvailableWidgets();
@@ -38,7 +43,7 @@ class Metadata extends \Magento\Backend\App\AbstractAction implements HttpPostAc
     /**
      * Return array of available widgets based on configuration
      *
-     * @return array
+     * @return list<array<string, mixed>>
      */
     protected function getAvailableWidgets(): array
     {

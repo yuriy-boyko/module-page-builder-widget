@@ -11,6 +11,10 @@ use Magento\Framework\Exception\LocalizedException;
 class ResponseParser
 {
     /**
+     * The styles, body classes and previews of a rendered page
+     *
+     * @param string $html
+     * @param string $marker
      * @return array{head: string, body_class: string, items: array<string, mixed>}
      * @throws LocalizedException when the page is not a preview page of this batch
      */
@@ -35,6 +39,8 @@ class ResponseParser
 
     /**
      * The style sheets, style elements and font/style preloads of the page head, without scripts or anything else.
+     *
+     * @param string $html
      */
     public function getHeadStyles(string $html): string
     {
@@ -54,15 +60,26 @@ class ResponseParser
         return implode("\n", $styles);
     }
 
+    /**
+     * The class attribute of the page's body
+     *
+     * @param string $html
+     */
     public function getBodyClass(string $html): string
     {
         if (!preg_match('#<body\b[^>]*?\bclass\s*=\s*(["\'])(.*?)\1#is', $html, $matches)) {
             return '';
         }
 
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction -- the attribute value as the browser reads it
         return trim(html_entity_decode($matches[2], ENT_QUOTES | ENT_HTML5));
     }
 
+    /**
+     * Whether a link tag loads a stylesheet
+     *
+     * @param string $link
+     */
     private function isStyleLink(string $link): bool
     {
         if (!preg_match('#\brel\s*=\s*(["\'])(.*?)\1#i', $link, $rel)) {

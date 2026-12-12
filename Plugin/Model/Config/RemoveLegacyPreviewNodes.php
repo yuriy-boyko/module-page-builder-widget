@@ -18,14 +18,19 @@ use Psr\Log\LoggerInterface;
  * xml node" (any mode). This plugin removes the old elements from the files before Magento reads them, and logs which
  * files still use them. The widgets keep working, without their preview options.
  *
- * @deprecated 2.0.0 only a transition aid: it will be removed in a later major version, together with the support for
- *             the old elements. Move the options to the "pagebuilder_preview" parameter (README, "Stage previews").
+ * @deprecated 2.0.0 Only a transition aid: it will be removed in a later major version, together with the support
+ *             for the old elements. Move the options to the "pagebuilder_preview" parameter (README, "Stage previews").
+ * @see \MageOS\PageBuilderWidget\Model\Preview\PreviewOptions
  */
 class RemoveLegacyPreviewNodes
 {
-    public const LEGACY_NODES = ['previewTemplates', 'previewBlock', 'previewBlockArguments', 'previewCss', 'previewJs'];
+    public const LEGACY_NODES = [
+        'previewTemplates', 'previewBlock', 'previewBlockArguments', 'previewCss', 'previewJs',
+    ];
 
     /**
+     * Constructor
+     *
      * @param LoggerInterface $logger
      */
     public function __construct(
@@ -34,10 +39,12 @@ class RemoveLegacyPreviewNodes
     }
 
     /**
+     * Removes the preview nodes of versions before 2.0 from the widget.xml files, with a warning
+     *
      * @param FileResolver $subject
-     * @param iterable<string, string> $result widget.xml contents by file path
-     * @return iterable<string, string>
-     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
+     * @param mixed $result widget.xml contents by file path (an iterable; checked, it comes from other plugins too)
+     * @return mixed
+     * @SuppressWarnings("PHPMD.UnusedFormalParameter")
      */
     public function afterGet(FileResolver $subject, $result)
     {
@@ -67,6 +74,11 @@ class RemoveLegacyPreviewNodes
         return $changed ? $files : $result;
     }
 
+    /**
+     * Whether the file may declare preview options the old way
+     *
+     * @param string $content
+     */
     private function mayContainLegacyNodes(string $content): bool
     {
         foreach (self::LEGACY_NODES as $node) {
@@ -79,6 +91,9 @@ class RemoveLegacyPreviewNodes
     }
 
     /**
+     * Strip
+     *
+     * @param string $content
      * @return string|null the content without the old preview elements; null when there were none (or the XML can't
      *                     be read: Magento reports that itself)
      */
@@ -110,7 +125,7 @@ class RemoveLegacyPreviewNodes
             return null;
         }
         foreach ($remove as $node) {
-            $node->parentNode->removeChild($node);
+            $node->parentNode?->removeChild($node);
         }
 
         $xml = $document->saveXML();

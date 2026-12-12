@@ -9,6 +9,7 @@ use PHPUnit\Framework\TestCase;
 
 class ResponseParserTest extends TestCase
 {
+    // phpcs:disable Generic.Files.LineLength.TooLong -- a storefront page as the parser receives it
     private const PAGE = <<<'HTML'
 <!doctype html>
 <html><head>
@@ -26,7 +27,11 @@ class ResponseParserTest extends TestCase
 <script type="application/json" id="mageos-pbw-preview-abc">{"w1":{"html":"<p>Hi<\/p>","css":[],"js":[],"error":false}}</script>
 </body></html>
 HTML;
+    // phpcs:enable Generic.Files.LineLength.TooLong
 
+    /**
+     * Test reads styles body classes and items
+     */
     public function testReadsStylesBodyClassesAndItems(): void
     {
         $result = (new ResponseParser())->parse(self::PAGE, 'abc');
@@ -43,6 +48,9 @@ HTML;
         $this->assertSame('<p>Hi</p>', $result['items']['w1']['html']);
     }
 
+    /**
+     * Test rejects the previews of another batch
+     */
     public function testRejectsThePreviewsOfAnotherBatch(): void
     {
         $this->expectException(LocalizedException::class);

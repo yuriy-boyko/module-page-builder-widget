@@ -6,6 +6,7 @@ namespace MageOS\PageBuilderWidget\Controller\Adminhtml\ContentType\Widget;
 use MageOS\PageBuilderWidget\Controller\Adminhtml\ContentType\WidgetElementAuthorization;
 use Magento\Backend\App\Action\Context;
 use Magento\Framework\App\Action\HttpPostActionInterface as HttpPostActionInterface;
+use Magento\Framework\App\Request\Http as HttpRequest;
 use Magento\Framework\App\ResponseInterface;
 use Magento\Framework\Controller\Result\Json;
 use Magento\Framework\Controller\ResultInterface;
@@ -23,8 +24,18 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
 
     public const ADMIN_RESOURCE = 'MageOS_PageBuilderWidget::widget';
 
-    const SCRIPT_REPLACE_REGEX = '#<script\b[^>]*>.*?</script>#is';
+    public const SCRIPT_REPLACE_REGEX = '#<script\b[^>]*>.*?</script>#is';
 
+    /**
+     * Constructor
+     *
+     * @param Context $context
+     * @param Widget $widget
+     * @param JsonFactory $jsonFactory
+     * @param ObjectManagerInterface $objectManager
+     * @param ConfigInterface $objectManagerConfig
+     * @param Escaper $escaper
+     */
     public function __construct(
         protected Context $context,
         protected Widget $widget,
@@ -37,6 +48,8 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
     }
 
     /**
+     * Execute
+     *
      * Builds the widget directive of the posted widget form (the previews are rendered by the storefront, see
      * Preview)
      *
@@ -44,7 +57,11 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
      */
     public function execute()
     {
-        $type = $this->getRequest()->getPost('widget_type');
+        $request = $this->getRequest();
+        if (!$request instanceof HttpRequest) {
+            return $this->returnEmptyResult();
+        }
+        $type = $request->getPost('widget_type');
         if (!$this->isTypeValid($type)) {
             return $this->returnEmptyResult();
         }
@@ -52,7 +69,7 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
         if (!$widgetConfig->getType()) {
             return $this->returnEmptyResult();
         }
-        $params = $this->getRequest()->getPost('parameters', []);
+        $params = $request->getPost('parameters', []);
         $params = $this->sanitizeWidgetParams(is_array($params) ? $params : [], $widgetConfig);
 
         return $this->jsonFactory->create()->setData([
@@ -60,15 +77,20 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
         ]);
     }
 
+    /**
+     * The response for a form that gives no widget
+     */
     private function returnEmptyResult(): Json
     {
         return $this->jsonFactory->create()->setData(['widgetDeclaration' => null]);
     }
 
     /**
-     * @param array $params
+     * Only the declared parameters of the widget, with valid values
+     *
+     * @param array<string,mixed> $params
      * @param DataObject $widgetConfig
-     * @return array
+     * @return array<string, mixed>
      */
     public function sanitizeWidgetParams(array $params, DataObject $widgetConfig): array
     {
@@ -95,7 +117,9 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
                     break;
                 default:
                     // a list of values (multiselect) or rows of values (repeatable fields): every string is sanitized
-                    $params[$key] = is_array($value) ? $this->sanitizeArrayValue($value) : $this->sanitizeStringValue($value);
+                    $params[$key] = is_array($value)
+                        ? $this->sanitizeArrayValue($value)
+                        : $this->sanitizeStringValue($value);
                     break;
             }
         }
@@ -103,6 +127,8 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
     }
 
     /**
+     * Every string of a list or of rows sanitized
+     *
      * @param array<mixed> $value
      * @return array<mixed>
      */
@@ -118,6 +144,7 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
     /**
      * Collect the option values a select parameter allows
      *
+     * @param DataObject $paramConfig
      * @return list<array<string, mixed>>
      */
     private function getSelectOptions(DataObject $paramConfig): array
@@ -158,7 +185,8 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
     /**
      * Whether the posted value is one of the allowed option values
      *
-     * @param list<array<string, mixed>> $options
+     * @param mixed $value
+     * @param list<array<string,mixed>> $options
      */
     private function isAllowedSelectValue(mixed $value, array $options): bool
     {
@@ -175,6 +203,8 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
     }
 
     /**
+     * Whether the type is a widget declared in widget.xml
+     *
      * @param mixed $type
      * @return bool
      */
@@ -195,6 +225,8 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
     }
 
     /**
+     * A text parameter without script blocks, escaped for the directive
+     *
      * @param mixed $value
      * @return string
      */

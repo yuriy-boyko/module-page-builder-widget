@@ -17,15 +17,17 @@ use Magento\Widget\Model\Widget;
  * - a plugin that replaces getWidgetDeclaration() may change values with a line break (Hyvä Widgets: `"` becomes `'`,
  *   braces are not encoded and `}}` ends the directive).
  *
- * Values with braces, `%` or a line break are HTML-escaped the way Magento escapes every other value, then url-encoded. Magento leaves the encoded
- * value as it is, and the widget receives what it receives for any other value. Used by "Insert Widget" in the editors
- * and by the CMS Widget element.
+ * Values with braces, `%` or a line break are HTML-escaped the way Magento escapes every other value, then url-encoded.
+ * Magento leaves the encoded value as it is, and the widget receives what it receives for any other value. Used by
+ * "Insert Widget" in the editors and by the CMS Widget element.
  *
  * The hidden "pagebuilder_preview" parameter (the widget's stage preview options) is never written to a directive.
  */
 class EncodeWidgetDirectiveValues
 {
     /**
+     * Constructor
+     *
      * @param Escaper $escaper
      */
     public function __construct(
@@ -34,12 +36,14 @@ class EncodeWidgetDirectiveValues
     }
 
     /**
+     * Encodes the values the directive parser would change
+     *
      * @param Widget $subject
      * @param mixed $type
      * @param mixed $params
      * @param mixed $asIs
-     * @return array
-     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
+     * @return array{0: mixed, 1: array<string|int, mixed>, 2: mixed}
+     * @SuppressWarnings("PHPMD.UnusedFormalParameter")
      */
     public function beforeGetWidgetDeclaration(Widget $subject, $type, $params = [], $asIs = true): array
     {
@@ -52,7 +56,9 @@ class EncodeWidgetDirectiveValues
     }
 
     /**
-     * @param array<string|int, mixed> $params
+     * The parameters with the values the directive parser would change encoded
+     *
+     * @param array<string|int,mixed> $params
      * @return array<string|int, mixed>
      */
     public function encode(array $params): array

@@ -11,6 +11,8 @@ use PHPUnit\Framework\TestCase;
 class WidgetElementAuthorizationTest extends TestCase
 {
     /**
+     * Roles
+     *
      * @return array<string, array{list<string>, bool}>
      */
     public static function roles(): array
@@ -23,7 +25,11 @@ class WidgetElementAuthorizationTest extends TestCase
     }
 
     /**
+     * Test the element or widgets permission is enough
+     *
      * @param list<string> $allowed
+     * @param bool $expected
+     * @dataProvider roles
      */
     #[DataProvider('roles')]
     public function testTheElementOrWidgetsPermissionIsEnough(array $allowed, bool $expected): void
@@ -35,10 +41,18 @@ class WidgetElementAuthorizationTest extends TestCase
         $controller = new class ($authorization) {
             use WidgetElementAuthorization;
 
+            /**
+             * Constructor
+             *
+             * @param AuthorizationInterface $_authorization
+             */
             public function __construct(protected AuthorizationInterface $_authorization)
             {
             }
 
+            /**
+             * Is allowed
+             */
             public function isAllowed(): bool
             {
                 return $this->_isAllowed();

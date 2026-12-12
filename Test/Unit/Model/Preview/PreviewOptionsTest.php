@@ -24,14 +24,17 @@ class PreviewOptionsTest extends TestCase
         <parameters>
             <parameter name="template" xsi:type="select" visible="false">
                 <options>
-                    <option name="default" value="Vendor_Module::widget/a.phtml" selected="true"><label>A</label></option>
+                    <option name="default" value="Vendor_Module::widget/a.phtml" selected="true">
+                        <label>A</label>
+                    </option>
                 </options>
             </parameter>
             <parameter name="pagebuilder_preview" xsi:type="block" visible="false">
                 <block class="MageOS\PageBuilderWidget\Block\Adminhtml\Widget\PreviewOptions">
                     <data>
                         <item name="templates" xsi:type="array">
-                            <item name="Vendor_Module::widget/a.phtml" xsi:type="string">Vendor_Module::widget/a-preview.phtml</item>
+                            <item name="Vendor_Module::widget/a.phtml"
+                                  xsi:type="string">Vendor_Module::widget/a-preview.phtml</item>
                             <item name="widget/b.phtml" xsi:type="string">Vendor_Module::widget/b-preview.phtml</item>
                         </item>
                         <item name="block" xsi:type="string">Vendor\Module\Block\Preview</item>
@@ -58,6 +61,9 @@ class PreviewOptionsTest extends TestCase
 XML;
 
     /**
+     * Convert
+     *
+     * @param string $xml
      * @return array<string, mixed> the widget's config as Magento's converter reads it
      */
     private function convert(string $xml): array
@@ -70,6 +76,9 @@ XML;
 
     /**
      * The shape Widget::getConfigAsObject() gives: parameters and their helper block as DataObjects
+     *
+     * @param array<string,mixed> $widget
+     * @return DataObject
      */
     private function asConfigObject(array $widget): DataObject
     {
@@ -86,6 +95,9 @@ XML;
         return new DataObject(['parameters' => $parameters]);
     }
 
+    /**
+     * Test the declaration is valid for Magento's own schema
+     */
     public function testTheDeclarationIsValidForMagentosOwnSchema(): void
     {
         $document = new DOMDocument();
@@ -95,6 +107,9 @@ XML;
         $this->assertSame([], Dom::validateDomDocument($document, $schema));
     }
 
+    /**
+     * Test every option is read
+     */
     public function testEveryOptionIsRead(): void
     {
         $options = (new PreviewOptions())->get($this->asConfigObject($this->convert(self::FULL)));
@@ -113,6 +128,9 @@ XML;
         $this->assertTrue((new PreviewOptions())->changesBlock($options));
     }
 
+    /**
+     * Test the raw config array is read too
+     */
     public function testTheRawConfigArrayIsReadToo(): void
     {
         $widget = $this->convert(self::FULL);
@@ -122,6 +140,9 @@ XML;
         $this->assertSame('Vendor_Module::js/preview.js', $options['js']);
     }
 
+    /**
+     * Test a widget without the parameter has no options
+     */
     public function testAWidgetWithoutTheParameterHasNoOptions(): void
     {
         $options = (new PreviewOptions())->get(new DataObject(['parameters' => [
@@ -136,6 +157,9 @@ XML;
         $this->assertSame([], (new PreviewOptions())->get(new DataObject())['templates']);
     }
 
+    /**
+     * Test assets only do not change the block
+     */
     public function testAssetsOnlyDoNotChangeTheBlock(): void
     {
         $options = (new PreviewOptions())->get($this->asConfigObject($this->convert(<<<'XML'
@@ -160,6 +184,9 @@ XML)));
         $this->assertFalse((new PreviewOptions())->changesBlock($options));
     }
 
+    /**
+     * Test values of the wrong type are ignored
+     */
     public function testValuesOfTheWrongTypeAreIgnored(): void
     {
         $helper = new DataObject([
@@ -182,6 +209,9 @@ XML)));
         );
     }
 
+    /**
+     * Test a parameter without block data has no options
+     */
     public function testAParameterWithoutBlockDataHasNoOptions(): void
     {
         $config = new DataObject(['parameters' => [

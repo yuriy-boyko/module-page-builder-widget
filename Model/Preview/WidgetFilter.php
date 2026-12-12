@@ -15,7 +15,11 @@ use Magento\Widget\Model\Template\Filter;
  */
 class WidgetFilter extends Filter
 {
-    /** Stateless; created here so the parent's long constructor doesn't have to be repeated */
+    /**
+     * Stateless; created here so the parent's long constructor doesn't have to be repeated
+     *
+     * @var PreviewOptions|null
+     */
     private ?PreviewOptions $previewOptions = null;
 
     /** @var list<string> */
@@ -34,11 +38,16 @@ class WidgetFilter extends Filter
     }
 
     /**
+     * The CSS and JS the rendered previews asked for
+     *
      * @return array{css: list<string>, js: list<string>} asset URLs of the widgets rendered since the last reset
      */
     public function getPreviewAssets(): array
     {
-        return ['css' => array_values(array_unique($this->previewCss)), 'js' => array_values(array_unique($this->previewJs))];
+        return [
+            'css' => array_values(array_unique($this->previewCss)),
+            'js' => array_values(array_unique($this->previewJs)),
+        ];
     }
 
     /**
@@ -61,21 +70,27 @@ class WidgetFilter extends Filter
             return parent::generateWidget($construction);
         }
 
-        if (isset($this->_storeId) && !isset($params['store_id'])) {
-            $params['store_id'] = $this->_storeId;
+        /** @var int|null $storeId set by setStoreId() (null until then) */
+        $storeId = $this->_storeId;
+        if ($storeId !== null && !isset($params['store_id'])) {
+            $params['store_id'] = $storeId;
         }
         unset($params[PreviewOptions::PARAMETER]);
         $params = $this->applyPreviewBlockArguments($options, $params);
-        $block = $this->_layout->createBlock($previewBlock !== '' ? $previewBlock : $type, null, ['data' => $params]);
+        /** @var class-string<\Magento\Framework\View\Element\BlockInterface> $blockClass declared in widget.xml */
+        $blockClass = $previewBlock !== '' ? $previewBlock : $type;
+        $block = $this->_layout->createBlock($blockClass, '', ['data' => $params]);
         if (!$block instanceof BlockInterface) {
             return '';
         }
         if ($previewTemplate !== null && $block instanceof Template) {
+            // the preview template replaces the widget's own one on a block that already exists (the widget's block
+            // class decides which template is its own), so the setter is the only way
             $widgetTemplate = $block->getTemplate();
-            $block->setTemplate($previewTemplate);
+            $block->setTemplate($previewTemplate); // @phpstan-ignore bitExpertMagento.setTemplateDisallowedForBlock
             if (!$block->getTemplateFile()) {
                 // a preview template made for another area (older versions rendered previews in the admin)
-                $block->setTemplate($widgetTemplate);
+                $block->setTemplate($widgetTemplate); // @phpstan-ignore bitExpertMagento.setTemplateDisallowedForBlock
             }
         }
 
@@ -83,8 +98,11 @@ class WidgetFilter extends Filter
     }
 
     /**
-     * @param array<string, string> $templates preview template per widget template
-     * @param array<string, mixed> $params
+     * The preview template for the widget's template, if one is declared
+     *
+     * @param array<string,string> $templates preview template per widget template
+     * @param DataObject $config
+     * @param array<string,mixed> $params
      */
     private function findPreviewTemplate(array $templates, DataObject $config, array $params): ?string
     {
@@ -105,8 +123,10 @@ class WidgetFilter extends Filter
     }
 
     /**
-     * @param array{arguments: array<string, mixed>, objects: array<string, string>} $options
-     * @param array<string, mixed> $params
+     * The block data with the preview block arguments applied
+     *
+     * @param array{arguments:array<string,mixed>,objects:array<string,string>} $options
+     * @param array<string,mixed> $params
      * @return array<string, mixed>
      */
     private function applyPreviewBlockArguments(array $options, array $params): array
@@ -126,7 +146,9 @@ class WidgetFilter extends Filter
     }
 
     /**
-     * @param array{css: string, js: string} $options
+     * Remembers the CSS and JS of a widget's preview options
+     *
+     * @param array{css:string,js:string} $options
      */
     private function collectAssets(array $options): void
     {
@@ -138,14 +160,21 @@ class WidgetFilter extends Filter
         }
     }
 
+    /**
+     * The reader of the widgets' preview options
+     */
     private function getPreviewOptionsReader(): PreviewOptions
     {
         return $this->previewOptions ??= new PreviewOptions();
     }
 
     /**
+     * To asset id
+     *
      * A RequireJS module name (Vendor_Module/js/file, the format of earlier versions) or an asset id
      * (Vendor_Module::js/file.js) as asset id.
+     *
+     * @param string $js
      */
     private function toAssetId(string $js): string
     {

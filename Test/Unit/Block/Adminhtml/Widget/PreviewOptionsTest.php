@@ -16,6 +16,11 @@ use PHPUnit\Framework\TestCase;
 #[\PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations]
 class PreviewOptionsTest extends TestCase
 {
+    /**
+     * Block
+     *
+     * @param string $fieldsetId
+     */
     private function block(string $fieldsetId): PreviewOptions
     {
         /** @var PreviewOptions $block */
@@ -25,6 +30,9 @@ class PreviewOptionsTest extends TestCase
         return $block;
     }
 
+    /**
+     * Test the field is removed from its fieldset
+     */
     public function testTheFieldIsRemovedFromItsFieldset(): void
     {
         $element = $this->createMock(Hidden::class);
@@ -38,6 +46,9 @@ class PreviewOptionsTest extends TestCase
         $this->assertSame($element, $this->block('options_fieldset')->prepareElementHtml($element));
     }
 
+    /**
+     * Test the fieldset is found among the form elements when it is not indexed
+     */
     public function testTheFieldsetIsFoundAmongTheFormElementsWhenItIsNotIndexed(): void
     {
         $element = $this->createMock(Hidden::class);
@@ -53,6 +64,9 @@ class PreviewOptionsTest extends TestCase
         $this->block('f')->prepareElementHtml($element);
     }
 
+    /**
+     * Test without a fieldset the field is removed from the form
+     */
     public function testWithoutAFieldsetTheFieldIsRemovedFromTheForm(): void
     {
         $element = $this->createMock(Hidden::class);
@@ -64,6 +78,9 @@ class PreviewOptionsTest extends TestCase
         $this->block('')->prepareElementHtml($element);
     }
 
+    /**
+     * Test the block renders nothing
+     */
     public function testTheBlockRendersNothing(): void
     {
         $toHtml = new \ReflectionMethod(PreviewOptions::class, '_toHtml');

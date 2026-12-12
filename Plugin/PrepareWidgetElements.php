@@ -22,7 +22,7 @@ class PrepareWidgetElements
      * @param mixed $subject
      * @param string|null $result
      * @return string|null
-     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
+     * @SuppressWarnings("PHPMD.UnusedFormalParameter")
      */
     public function afterGetContent($subject, ?string $result): ?string
     {
@@ -37,7 +37,7 @@ class PrepareWidgetElements
      * @param mixed $attributeHtml
      * @param mixed $attributeName
      * @return array<mixed>
-     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
+     * @SuppressWarnings("PHPMD.UnusedFormalParameter")
      */
     public function beforeProductAttribute($subject, $product, $attributeHtml, $attributeName): array
     {
@@ -52,13 +52,18 @@ class PrepareWidgetElements
      * @param mixed $attributeHtml
      * @param mixed $attributeName
      * @return array<mixed>
-     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
+     * @SuppressWarnings("PHPMD.UnusedFormalParameter")
      */
     public function beforeCategoryAttribute($subject, $category, $attributeHtml, $attributeName): array
     {
         return [$category, is_string($attributeHtml) ? $this->prepare($attributeHtml) : $attributeHtml, $attributeName];
     }
 
+    /**
+     * The content without the content_settings attributes of its widget elements
+     *
+     * @param string|null $content
+     */
     public function prepare(?string $content): ?string
     {
         if ($content === null || $content === '' || stripos($content, 'data-content-type="widget"') === false) {
@@ -77,15 +82,17 @@ class PrepareWidgetElements
 
         return (string)preg_replace_callback(
             self::WIDGET_ELEMENT_REGEX,
-            static fn(array $matches): string => $matches[1] . self::decodeTextNode($matches[2]) . $matches[3],
+            fn(array $matches): string => $matches[1] . $this->decodeTextNode($matches[2]) . $matches[3],
             $content
         );
     }
 
     /**
      * Reverses the HTML serialization of a text node (`&amp;`, `&lt;`, `&gt;`, `&quot;`, `&nbsp;`), once.
+     *
+     * @param string $text
      */
-    private static function decodeTextNode(string $text): string
+    private function decodeTextNode(string $text): string
     {
         if (!str_contains($text, '&')) {
             return $text;

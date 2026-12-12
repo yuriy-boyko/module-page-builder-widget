@@ -6,12 +6,19 @@ namespace MageOS\PageBuilderWidget\Model\Config\ContentType\AdditionalData\Provi
 use Magento\Framework\UrlInterface;
 use Magento\PageBuilder\Model\Config\ContentType\AdditionalData\ProviderInterface;
 use Magento\Store\Model\StoreManagerInterface;
+use Magento\Store\Model\Website;
 
 /**
  * What the stage needs to show widget previews: the preview URL and the store views a preview can be shown for.
  */
 class PreviewConfig implements ProviderInterface
 {
+    /**
+     * Constructor
+     *
+     * @param UrlInterface $urlBuilder
+     * @param StoreManagerInterface $storeManager
+     */
     public function __construct(
         private readonly UrlInterface $urlBuilder,
         private readonly StoreManagerInterface $storeManager
@@ -20,11 +27,16 @@ class PreviewConfig implements ProviderInterface
 
     /**
      * @inheritdoc
+     *
+     * @return array<string, mixed>
      */
     public function getData(string $itemName): array
     {
         $stores = [];
         foreach ($this->storeManager->getWebsites() as $website) {
+            if (!$website instanceof Website) {
+                continue;
+            }
             foreach ($website->getStores() as $store) {
                 $stores[] = [
                     'value' => (int)$store->getId(),

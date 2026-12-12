@@ -21,6 +21,12 @@ class RequestSigner
     private const CLOCK_SKEW = 30;
     private const NONCE_CACHE_PREFIX = 'mageos_pbw_preview_nonce_';
 
+    /**
+     * Constructor
+     *
+     * @param DeploymentConfig $deploymentConfig
+     * @param CacheInterface $cache
+     */
     public function __construct(
         private readonly DeploymentConfig $deploymentConfig,
         private readonly CacheInterface $cache
@@ -30,7 +36,8 @@ class RequestSigner
     /**
      * Builds the request body for a payload: the payload plus expiry and nonce, as JSON.
      *
-     * @param array<string, mixed> $payload
+     * @param array<string,mixed> $payload
+     * @param int|null $now
      */
     public function createBody(array $payload, ?int $now = null): string
     {
@@ -40,6 +47,11 @@ class RequestSigner
         return (string)json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     }
 
+    /**
+     * Signature of a request body
+     *
+     * @param string $body
+     */
     public function sign(string $body): string
     {
         return hash_hmac('sha256', $body, $this->getKey());
@@ -48,6 +60,9 @@ class RequestSigner
     /**
      * Checks signature, expiry and nonce of a request body and returns its payload.
      *
+     * @param string $body
+     * @param string $signature
+     * @param int|null $now
      * @return array<string, mixed>
      * @throws LocalizedException when the request is not valid
      */
@@ -70,7 +85,8 @@ class RequestSigner
             throw new LocalizedException(__('Invalid request.'));
         }
         $nonceKey = self::NONCE_CACHE_PREFIX . $nonce;
-        if ($this->cache->load($nonceKey) !== false) {
+        // the cache gives false for an unknown key (its interface says string)
+        if ((string)$this->cache->load($nonceKey) !== '') {
             throw new LocalizedException(__('The request was already used.'));
         }
         $this->cache->save('1', $nonceKey, [], self::LIFETIME + self::CLOCK_SKEW);
@@ -83,7 +99,7 @@ class RequestSigner
      */
     private function getKey(): string
     {
-        $keys = preg_split('/\s+/', trim((string)$this->deploymentConfig->get('crypt/key')));
+        $keys = preg_split('/\s+/', trim((string)$this->deploymentConfig->get('crypt/key'))) ?: [];
         $key = (string)end($keys);
         if ($key === '') {
             throw new LocalizedException(__('The deployment has no encryption key.'));

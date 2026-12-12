@@ -28,7 +28,8 @@ class RemoveLegacyPreviewNodesTest extends TestCase
         <description>W</description>
         <previewTemplates>
             <!-- comment -->
-            <previewTemplate name="Vendor_Module::a.phtml" xsi:type="string">Vendor_Module::preview/a.phtml</previewTemplate>
+            <previewTemplate name="Vendor_Module::a.phtml"
+                             xsi:type="string">Vendor_Module::preview/a.phtml</previewTemplate>
         </previewTemplates>
         <parameters>
             <parameter name="title" xsi:type="text" visible="true"><label>Title</label></parameter>
@@ -54,11 +55,19 @@ XML;
 </widgets>
 XML;
 
+    /**
+     * Plugin
+     *
+     * @param LoggerInterface|null $logger
+     */
     private function plugin(?LoggerInterface $logger = null): RemoveLegacyPreviewNodes
     {
         return new RemoveLegacyPreviewNodes($logger ?? $this->createStub(LoggerInterface::class));
     }
 
+    /**
+     * Test old elements are removed and the rest is kept
+     */
     public function testOldElementsAreRemovedAndTheRestIsKept(): void
     {
         $stripped = $this->plugin()->strip(self::LEGACY);
@@ -74,6 +83,9 @@ XML;
         $this->assertSame(['title'], array_keys($widget['parameters']));
     }
 
+    /**
+     * Test the result is valid for Magento's own schema
+     */
     public function testTheResultIsValidForMagentosOwnSchema(): void
     {
         $document = new DOMDocument();
@@ -83,17 +95,26 @@ XML;
         $this->assertSame([], Dom::validateDomDocument($document, $schema));
     }
 
+    /**
+     * Test files without old elements are not changed
+     */
     public function testFilesWithoutOldElementsAreNotChanged(): void
     {
         $this->assertNull($this->plugin()->strip(self::CURRENT));
         $this->assertNull($this->plugin()->strip('<widgets><broken'));
     }
 
+    /**
+     * Test only changed files are logged and the resolver result is kept when nothing changed
+     */
     public function testOnlyChangedFilesAreLoggedAndTheResolverResultIsKeptWhenNothingChanged(): void
     {
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects($this->once())->method('warning')
-            ->with($this->logicalAnd($this->stringContains('/old/etc/widget.xml'), $this->stringContains('pagebuilder_preview')));
+            ->with($this->logicalAnd(
+                $this->stringContains('/old/etc/widget.xml'),
+                $this->stringContains('pagebuilder_preview')
+            ));
         $resolver = $this->createStub(FileResolver::class);
 
         $result = $this->plugin($logger)->afterGet($resolver, new ArrayIterator([
@@ -110,6 +131,9 @@ XML;
         $this->assertSame($unchanged, $this->plugin()->afterGet($resolver, $unchanged));
     }
 
+    /**
+     * Test only children of a widget are removed
+     */
     public function testOnlyChildrenOfAWidgetAreRemoved(): void
     {
         // an element with the same name elsewhere (here: block data) is not a 1.x preview element

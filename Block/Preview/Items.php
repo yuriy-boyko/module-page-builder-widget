@@ -14,6 +14,15 @@ use Psr\Log\LoggerInterface;
  */
 class Items extends Template
 {
+    /**
+     * Constructor
+     *
+     * @param Template\Context $context
+     * @param Batch $batch
+     * @param WidgetFilterFactory $filterFactory
+     * @param LoggerInterface $logger
+     * @param array<string,mixed> $data
+     */
     public function __construct(
         Template\Context $context,
         private readonly Batch $batch,
@@ -24,12 +33,17 @@ class Items extends Template
         parent::__construct($context, $data);
     }
 
+    /**
+     * The marker that separates the previews in the page
+     */
     public function getMarker(): string
     {
         return $this->batch->getMarker();
     }
 
     /**
+     * Each directive of the batch rendered, with its CSS and JS
+     *
      * @return array<string, array{html: string, css: list<string>, js: list<string>, error: bool}>
      */
     public function renderItems(): array

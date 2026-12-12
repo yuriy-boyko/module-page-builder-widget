@@ -12,6 +12,8 @@ trait WidgetElementAuthorization
 {
     /**
      * @inheritdoc
+     *
+     * @return bool
      */
     protected function _isAllowed()
     {

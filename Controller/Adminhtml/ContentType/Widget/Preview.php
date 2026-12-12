@@ -25,6 +25,15 @@ class Preview extends Action implements HttpPostActionInterface
 
     public const ADMIN_RESOURCE = 'MageOS_PageBuilderWidget::widget';
 
+    /**
+     * Constructor
+     *
+     * @param Context $context
+     * @param JsonFactory $jsonFactory
+     * @param StorefrontClient $client
+     * @param DirectiveValidator $validator
+     * @param StoreManagerInterface $storeManager
+     */
     public function __construct(
         Context $context,
         private readonly JsonFactory $jsonFactory,
@@ -35,6 +44,9 @@ class Preview extends Action implements HttpPostActionInterface
         parent::__construct($context);
     }
 
+    /**
+     * The storefront previews of the posted widget directives, as JSON
+     */
     public function execute(): Json
     {
         $result = $this->jsonFactory->create();
@@ -72,6 +84,8 @@ class Preview extends Action implements HttpPostActionInterface
 
     /**
      * The chosen store view, the default store view for "All Store Views" or a store view that doesn't exist
+     *
+     * @param int $storeId
      */
     private function getStore(int $storeId): StoreInterface
     {
@@ -79,7 +93,7 @@ class Preview extends Action implements HttpPostActionInterface
             try {
                 return $this->storeManager->getStore($storeId);
             } catch (\Exception $e) {
-                // the default store view below
+                $store = null; // the store view doesn't exist: the default store view below
             }
         }
         $store = $this->storeManager->getDefaultStoreView();

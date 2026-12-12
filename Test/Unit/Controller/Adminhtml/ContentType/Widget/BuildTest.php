@@ -18,20 +18,29 @@ use PHPUnit\Framework\TestCase;
 #[AllowMockObjectsWithoutExpectations]
 class BuildTest extends TestCase
 {
+    /** @var Build */
     private Build $build;
 
+    /**
+     * Set up
+     */
     protected function setUp(): void
     {
         $objectManager = $this->createStub(ObjectManagerInterface::class);
         $objectManager->method('get')->willReturnCallback(
             static fn (string $class) => $class === Yesno::class ? new Yesno() : null
         );
-        $this->build = (new ObjectManager($this))->getObject(Build::class, [
+        $build = (new ObjectManager($this))->getObject(Build::class, [
             'objectManager' => $objectManager,
             'escaper' => new Escaper(),
         ]);
+        $this->assertInstanceOf(Build::class, $build);
+        $this->build = $build;
     }
 
+    /**
+     * Widget config
+     */
     private function widgetConfig(): DataObject
     {
         return new DataObject(['parameters' => [
@@ -46,6 +55,9 @@ class BuildTest extends TestCase
         ]]);
     }
 
+    /**
+     * Test unknown parameters are dropped instead of failing
+     */
     public function testUnknownParametersAreDroppedInsteadOfFailing(): void
     {
         $params = $this->build->sanitizeWidgetParams(
@@ -57,6 +69,9 @@ class BuildTest extends TestCase
         $this->assertSame(['title' => 'Hello'], $params);
     }
 
+    /**
+     * Test the preview options parameter is dropped even when the widget declares it
+     */
     public function testThePreviewOptionsParameterIsDroppedEvenWhenTheWidgetDeclaresIt(): void
     {
         $config = $this->widgetConfig();
@@ -69,6 +84,9 @@ class BuildTest extends TestCase
         $this->assertSame(['title' => 'Hello'], $params);
     }
 
+    /**
+     * Test selects keep an allowed value
+     */
     public function testSelectsKeepAnAllowedValue(): void
     {
         $params = $this->build->sanitizeWidgetParams(['mode' => 'two', 'enabled' => '0'], $this->widgetConfig());
@@ -77,6 +95,9 @@ class BuildTest extends TestCase
         $this->assertSame('0', $params['enabled']);
     }
 
+    /**
+     * Test selects fall back to the first option for a value that is not allowed
+     */
     public function testSelectsFallBackToTheFirstOptionForAValueThatIsNotAllowed(): void
     {
         $params = $this->build->sanitizeWidgetParams(['mode' => 'evil', 'enabled' => '7'], $this->widgetConfig());
@@ -85,6 +106,9 @@ class BuildTest extends TestCase
         $this->assertSame(1, $params['enabled']);
     }
 
+    /**
+     * Test text parameters lose script blocks
+     */
     public function testTextParametersLoseScriptBlocks(): void
     {
         $params = $this->build->sanitizeWidgetParams(['title' => 'a<script>alert(1)</script>b'], $this->widgetConfig());
@@ -103,6 +127,9 @@ class BuildTest extends TestCase
         $this->assertSame('{x} &quot;q&quot; &amp; &amp;', $params['title']);
     }
 
+    /**
+     * Test every string of a list or of rows is sanitized
+     */
     public function testEveryStringOfAListOrOfRowsIsSanitized(): void
     {
         $params = $this->build->sanitizeWidgetParams([
@@ -111,6 +138,9 @@ class BuildTest extends TestCase
         ], $this->widgetConfig());
 
         $this->assertSame(['a&amp;b', '&lt;b&gt;x&lt;/b&gt;'], $params['tags']);
-        $this->assertSame(['1' => ['title' => 'T &amp; C', 'list' => ['&quot;q&quot;'], 'object' => '']], $params['rows']);
+        $this->assertSame(
+            ['1' => ['title' => 'T &amp; C', 'list' => ['&quot;q&quot;'], 'object' => '']],
+            $params['rows']
+        );
     }
 }

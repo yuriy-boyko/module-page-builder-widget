@@ -14,7 +14,8 @@ use Magento\Framework\DataObject;
  *     <block class="MageOS\PageBuilderWidget\Block\Adminhtml\Widget\PreviewOptions">
  *         <data>
  *             <item name="templates" xsi:type="array">
- *                 <item name="Vendor_Module::widget/slider.phtml" xsi:type="string">Vendor_Module::widget/slider-preview.phtml</item>
+ *                 <item name="Vendor_Module::widget/slider.phtml"
+ *                       xsi:type="string">Vendor_Module::widget/slider-preview.phtml</item>
  *             </item>
  *             <item name="block" xsi:type="string">Vendor\Module\Block\Widget\SliderPreview</item>
  *             <item name="arguments" xsi:type="array">
@@ -37,6 +38,9 @@ class PreviewOptions
     public const PARAMETER = 'pagebuilder_preview';
 
     /**
+     * Get
+     *
+     * @param DataObject $widgetConfig
      * @return array{
      *     templates: array<string, string>,
      *     block: string,
@@ -62,6 +66,9 @@ class PreviewOptions
 
     /**
      * Whether the widget changes its block, template or block data for the preview
+     *
+     * @param array<string,mixed> $options the result of get()
+     * @return bool
      */
     public function changesBlock(array $options): bool
     {
@@ -70,6 +77,9 @@ class PreviewOptions
     }
 
     /**
+     * The data of the preview options parameter's block
+     *
+     * @param DataObject $widgetConfig
      * @return array<mixed> the data of the parameter's block, as Magento's widget config converter read it
      */
     private function readData(DataObject $widgetConfig): array
@@ -91,12 +101,20 @@ class PreviewOptions
         return is_array($helper) && is_array($helper['data'] ?? null) ? $helper['data'] : [];
     }
 
+    /**
+     * The value as a string (empty for anything else)
+     *
+     * @param mixed $value
+     */
     private function string(mixed $value): string
     {
         return is_string($value) ? trim($value) : '';
     }
 
     /**
+     * The value as a map of strings (other entries dropped)
+     *
+     * @param mixed $value
      * @return array<string, string>
      */
     private function stringMap(mixed $value): array
@@ -116,6 +134,9 @@ class PreviewOptions
     }
 
     /**
+     * The preview block arguments: strings or arrays
+     *
+     * @param mixed $value
      * @return array<string, string|array<mixed>>
      */
     private function arguments(mixed $value): array

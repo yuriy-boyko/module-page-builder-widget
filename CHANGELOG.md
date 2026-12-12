@@ -13,7 +13,7 @@ working.
   and widget config converter, so `<previewTemplates>`, `<previewBlock>`, `<previewBlockArguments>`, `<previewCss>`
   and `<previewJs>` and the schema `urn:magento:module:MageOS_PageBuilderWidget:etc/widget.xsd` are gone. Declare the
   options as the data of a hidden block parameter `pagebuilder_preview` (items `templates`, `block`, `arguments`,
-  `objects`, `css`, `js`; README, "Stage previews", and `doc/widgets-with-previews.md` have the mapping) and point
+  `objects`, `css`, `js`; README, "Stage previews", and `docs/widgets-with-previews.md` have the mapping) and point
   `xsi:noNamespaceSchemaLocation` to `urn:magento:module:Magento_Widget:etc/widget.xsd`. A widget.xml that still has
   the old elements keeps working without its preview options, and the system log names the file: this upgrade guard
   is deprecated and will be removed in a later major version. Removed classes: `Model\Config\Converter`,
@@ -51,9 +51,16 @@ working.
   removed admin preview templates needed them); `composer.json` now lists `magento/framework`, `magento/module-backend`
   and `magento/module-ui`.
 - Deploy the admin static content after upgrading: the module's admin styles are now compiled (`_module.less`).
+- **Requires Magento 2.4.7 or later (or the Mage-OS releases based on it) and PHP 8.2 or later**: the Magento modules
+  are required with real version constraints instead of `*`, matching the versions CI tests. **`guzzlehttp/guzzle`
+  `^7.17.4`** (was `^7.5`): older versions have published security advisories; a store with an older Guzzle locked
+  updates it with the module (`composer require mage-os/module-page-builder-widget:^2.0 -W`).
+- `Model\Preview\StorefrontClient` takes an `InternalUrlValidator` as a new constructor argument.
 ### Changed
-- README: new introduction and feature list, and new screenshots in `doc/images` (excluded from Composer
-  archives by `.gitattributes`); the old screenshot in `doc/` is removed.
+- README: new introduction and feature list, and new screenshots in `docs/images` (the documentation folder is now
+  `docs/`, excluded from Composer archives by `.gitattributes` with `.github/`); the old screenshot is removed.
+- PHPStan level 8 and the Magento coding standard report no errors or warnings; the admin LESS uses variables and
+  Magento's LESS conventions (no visual change).
 - The "Save Widget Configuration" button of the CMS Widget element is hidden (commented out in the template): Page
   Builder's "Save" builds the widget the same way.
 - Stage previews are rendered by the storefront of the previewed store view, with the widget's own storefront template
@@ -78,8 +85,19 @@ working.
   preview scripts (`js` option).
 - Setting "Storefront URL for Widget Previews" for servers that can't reach their own public URL, and a timeout setting
   ("Widget Preview Timeout (seconds)").
+- The Storefront URL for Widget Previews only accepts `http://` and `https://` URLs with a host name (no user name,
+  password, query or fragment); a value set outside the admin (`env.php`, `config.php`) that isn't one is ignored with
+  a warning in the log.
+- `SECURITY.md` (report vulnerabilities to security@mage-os.org or through GitHub's private vulnerability
+  reporting), `phpstan.neon` (level 8), `phpunit.xml.dist`, `phpcs.xml.dist` and `require-dev` for running the checks
+  in the module folder.
+- Integration tests (`Test/Integration`) for the CMS Widget element's controllers, the signed storefront preview and
+  the module's wiring.
+- README sections "Compatibility", "Configuration", "Troubleshooting", "Tests" and "Security".
 
 ### Fixed
+- README: the settings are under Stores > Configuration > **General** > Content Management > Page Builder CMS Widget,
+  and the timeout setting is now described.
 - CMS Widget elements read through GraphQL (CMS pages and blocks, product and category descriptions) got the extra
   HTML-encoding of Page Builder (`Tom &amp; Jerry`): prepared as on the storefront.
 - Re-opening a CMS Widget element: until its options form was loaded, saving could build the directive from the form of

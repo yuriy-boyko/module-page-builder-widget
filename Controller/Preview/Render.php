@@ -25,6 +25,18 @@ use MageOS\PageBuilderWidget\Model\Preview\RequestSigner;
  */
 class Render implements HttpPostActionInterface, CsrfAwareActionInterface
 {
+    /**
+     * Constructor
+     *
+     * @param HttpRequest $request
+     * @param PageFactory $pageFactory
+     * @param RawFactory $rawFactory
+     * @param RequestSigner $signer
+     * @param DirectiveValidator $validator
+     * @param Batch $batch
+     * @param StoreManagerInterface $storeManager
+     * @param DesignInterface $design
+     */
     public function __construct(
         private readonly HttpRequest $request,
         private readonly PageFactory $pageFactory,
@@ -37,6 +49,9 @@ class Render implements HttpPostActionInterface, CsrfAwareActionInterface
     ) {
     }
 
+    /**
+     * Renders a signed batch of widget directives as a storefront page
+     */
     public function execute(): ResultInterface
     {
         try {
@@ -62,7 +77,9 @@ class Render implements HttpPostActionInterface, CsrfAwareActionInterface
     }
 
     /**
-     * @param array<string, mixed> $payload
+     * The valid widget directives of the signed payload
+     *
+     * @param array<string,mixed> $payload
      * @return array<string, string>
      * @throws LocalizedException
      */
@@ -84,10 +101,12 @@ class Render implements HttpPostActionInterface, CsrfAwareActionInterface
     }
 
     /**
+     * Apply store and theme
+     *
      * The batch is sent to the store's own URL, so the store is normally already the right one; a different one
      * (a store resolved by other rules, an internal URL) is switched to.
      *
-     * @param array<string, mixed> $payload
+     * @param array<string,mixed> $payload
      * @throws LocalizedException
      */
     private function applyStoreAndTheme(array $payload): void
@@ -108,6 +127,11 @@ class Render implements HttpPostActionInterface, CsrfAwareActionInterface
         }
     }
 
+    /**
+     * No form key on this route: the requests are signed instead
+     *
+     * @param RequestInterface $request
+     */
     public function createCsrfValidationException(RequestInterface $request): ?InvalidRequestException
     {
         return null;
@@ -115,6 +139,8 @@ class Render implements HttpPostActionInterface, CsrfAwareActionInterface
 
     /**
      * Signed server-to-server requests carry no form key: the signature is checked instead
+     *
+     * @param RequestInterface $request
      */
     public function validateForCsrf(RequestInterface $request): ?bool
     {

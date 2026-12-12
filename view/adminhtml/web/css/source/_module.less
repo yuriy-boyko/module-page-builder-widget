@@ -1,7 +1,24 @@
+//  Page Builder CMS Widget element in the admin
+
+//
+//  Variables
+//  _____________________________________________
+
+@mageos-pbw-label__color: #c4c1bd;
+@mageos-pbw-select__color: #fff;
+@mageos-pbw-select-focus__border-color: #eb5202;
+@mageos-pbw-option__background-color: #fff;
+@mageos-pbw-option__color: #303030;
+@mageos-pbw-store-chevron: 'data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2210%22 height=%226%22 viewBox=%220 0 10 6%22%3E%3Cpath d=%22M1 1l4 4 4-4%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E';
+
+//
+//  Widget form
+//  _____________________________________________
+
 .pagebuilder-widget-form-container {
+    box-sizing: border-box;
     padding: 20px;
     width: 100%;
-    box-sizing: border-box;
 
     .widget-type-selector {
         margin-bottom: 20px;
@@ -29,8 +46,12 @@
     }
 }
 
-//  CMS Widget previews on the stage: the iframe is as wide as the page and clipped to the element (see
-//  js/preview/frame.js); it ignores the mouse so that Page Builder's toolbar and drag and drop work over it.
+//
+//  Stage
+//  _____________________________________________
+
+//  CMS Widget previews on the stage. The iframe is as wide as the page and clipped to the element (see
+//  js/preview/frame.js), and it ignores the mouse so that Page Builder's toolbar and drag and drop work over it.
 .mageos-pbw-preview {
     position: relative;
 
@@ -50,15 +71,13 @@
     }
 }
 
-//  Header buttons container: lets the selectors next to the viewport buttons be centered vertically
+//  Header buttons container, lets the selectors next to the viewport buttons be centered vertically
 .pagebuilder-stage-wrapper .viewport-buttons {
     align-items: center;
     display: flex;
 }
 
-//  "Preview widgets as" store view selector in the stage header, next to the viewport buttons
-@mageos-pbw-store-chevron: "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ffffff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
-
+//  'Preview widgets as' store view selector in the stage header, next to the viewport buttons
 .pagebuilder-stage-wrapper .mageos-pbw-preview-store {
     align-items: center;
     align-self: center;
@@ -69,7 +88,7 @@
     padding-left: 16px;
 
     .mageos-pbw-preview-store-label {
-        color: #c4c1bd;
+        color: @mageos-pbw-label__color;
         cursor: pointer;
         font-size: 1.1rem;
         font-weight: 600;
@@ -83,11 +102,11 @@
         -moz-appearance: none;
         -webkit-appearance: none;
         appearance: none;
-        background: rgba(255, 255, 255, .08) url("@{mageos-pbw-store-chevron}") no-repeat right 11px center;
+        background: rgba(255, 255, 255, .08) url('@{mageos-pbw-store-chevron}') no-repeat right 11px center;
         border: 1px solid rgba(255, 255, 255, .28);
         border-radius: 3px;
         box-shadow: none;
-        color: #ffffff;
+        color: @mageos-pbw-select__color;
         cursor: pointer;
         font-size: 1.3rem;
         height: 33px;
@@ -107,18 +126,18 @@
         }
 
         &:focus {
-            border-color: #eb5202;
+            border-color: @mageos-pbw-select-focus__border-color;
             box-shadow: 0 0 0 2px rgba(235, 82, 2, .35);
         }
 
         option {
-            background: #ffffff;
-            color: #303030;
+            background: @mageos-pbw-option__background-color;
+            color: @mageos-pbw-option__color;
         }
     }
 }
 
-//  room for the template buttons on the right of the header
+//  Room for the template buttons on the right of the header
 @media (max-width: 1365px) {
     .pagebuilder-stage-wrapper .mageos-pbw-preview-store {
         .mageos-pbw-preview-store-label {

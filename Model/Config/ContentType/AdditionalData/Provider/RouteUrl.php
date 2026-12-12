@@ -11,6 +11,12 @@ use Magento\PageBuilder\Model\Config\ContentType\AdditionalData\ProviderInterfac
  */
 class RouteUrl implements ProviderInterface
 {
+    /**
+     * Constructor
+     *
+     * @param UrlInterface $urlBuilder
+     * @param string $route
+     */
     public function __construct(
         private readonly UrlInterface $urlBuilder,
         private readonly string $route
@@ -19,6 +25,8 @@ class RouteUrl implements ProviderInterface
 
     /**
      * @inheritdoc
+     *
+     * @return array<string, mixed>
      */
     public function getData(string $itemName): array
     {

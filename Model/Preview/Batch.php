@@ -12,10 +12,14 @@ class Batch
     /** @var array<string, string> */
     private array $directives = [];
 
+    /** @var string */
     private string $marker = '';
 
     /**
-     * @param array<string, string> $directives widget directives by preview id
+     * Sets the directives to render and the marker that separates them
+     *
+     * @param array<string,string> $directives widget directives by preview id
+     * @param string $marker
      */
     public function set(array $directives, string $marker): void
     {
@@ -24,6 +28,8 @@ class Batch
     }
 
     /**
+     * The directives to render
+     *
      * @return array<string, string>
      */
     public function getDirectives(): array
@@ -31,6 +37,9 @@ class Batch
         return $this->directives;
     }
 
+    /**
+     * The marker that separates the previews
+     */
     public function getMarker(): string
     {
         return $this->marker;

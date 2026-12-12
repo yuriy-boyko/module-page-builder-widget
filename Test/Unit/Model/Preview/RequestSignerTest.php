@@ -14,6 +14,11 @@ class RequestSignerTest extends TestCase
     /** @var array<string, string> */
     private array $cache = [];
 
+    /**
+     * Signer
+     *
+     * @param string $key
+     */
     private function signer(string $key = "old-key\nnew-key"): RequestSigner
     {
         $config = $this->createStub(DeploymentConfig::class);
@@ -29,6 +34,9 @@ class RequestSignerTest extends TestCase
         return new RequestSigner($config, $cache);
     }
 
+    /**
+     * Test a signed body is accepted once
+     */
     public function testASignedBodyIsAcceptedOnce(): void
     {
         $signer = $this->signer();
@@ -41,6 +49,9 @@ class RequestSignerTest extends TestCase
         $signer->verify($body, $signer->sign($body), 1001);
     }
 
+    /**
+     * Test a changed body is rejected
+     */
     public function testAChangedBodyIsRejected(): void
     {
         $signer = $this->signer();
@@ -51,6 +62,9 @@ class RequestSignerTest extends TestCase
         $signer->verify(str_replace('"store_id":1', '"store_id":2', $body), $signature, 1000);
     }
 
+    /**
+     * Test an expired body is rejected
+     */
     public function testAnExpiredBodyIsRejected(): void
     {
         $signer = $this->signer();
@@ -60,6 +74,9 @@ class RequestSignerTest extends TestCase
         $signer->verify($body, $signer->sign($body), 1000 + RequestSigner::LIFETIME + 1);
     }
 
+    /**
+     * Test another installation can not sign
+     */
     public function testAnotherInstallationCanNotSign(): void
     {
         $body = $this->signer()->createBody(['store_id' => 1], 1000);
@@ -69,6 +86,9 @@ class RequestSignerTest extends TestCase
         $this->signer()->verify($body, $foreign, 1000);
     }
 
+    /**
+     * Test the newest key is used
+     */
     public function testTheNewestKeyIsUsed(): void
     {
         $this->assertSame($this->signer("old\nnew")->sign('x'), $this->signer('new')->sign('x'));

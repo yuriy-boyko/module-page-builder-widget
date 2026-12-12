@@ -10,11 +10,22 @@ use PHPUnit\Framework\TestCase;
 
 class EncodeWidgetDirectiveValuesTest extends TestCase
 {
+    /**
+     * Encode
+     *
+     * @param array<string|int,mixed> $params
+     * @return array<string|int, mixed>
+     */
     private function encode(array $params): array
     {
         return (new EncodeWidgetDirectiveValues(new Escaper()))->encode($params);
     }
 
+    /**
+     * Values provider
+     *
+     * @return array<string, array<int, mixed>>
+     */
     public static function valuesProvider(): array
     {
         return [
@@ -23,7 +34,8 @@ class EncodeWidgetDirectiveValuesTest extends TestCase
             'braces and quotes' => ['Use {{this}} "q" <b>', 'Use {{this}} &quot;q&quot; &lt;b&gt;'],
             'media directive in multi-line html' => [
                 "<p>A</p>\r\n<p><img src=\"{{media url=\"a.jpg\"}}\"></p>",
-                "&lt;p&gt;A&lt;/p&gt;\r\n&lt;p&gt;&lt;img src=&quot;{{media url=&quot;a.jpg&quot;}}&quot;&gt;&lt;/p&gt;",
+                "&lt;p&gt;A&lt;/p&gt;\r\n"
+                . "&lt;p&gt;&lt;img src=&quot;{{media url=&quot;a.jpg&quot;}}&quot;&gt;&lt;/p&gt;",
             ],
             'multi-line text with quotes' => ["Say \"hi\"\nand 's'", "Say &quot;hi&quot;\nand &#039;s&#039;"],
             'already escaped (CMS Widget element)' => ['{x} &quot;q&quot; &amp; 50%', '{x} &quot;q&quot; &amp; 50%'],
@@ -31,8 +43,14 @@ class EncodeWidgetDirectiveValuesTest extends TestCase
     }
 
     /**
+     * Test values that the parser would change are encoded
+     *
      * The parser url-decodes the parameter: the widget gets the value escaped once, like any other value, and nothing
      * in the directive can end the value or the directive.
+     *
+     * @param string $value
+     * @param string $received
+     * @dataProvider valuesProvider
      */
     #[DataProvider('valuesProvider')]
     public function testValuesThatTheParserWouldChangeAreEncoded(string $value, string $received): void
@@ -43,6 +61,9 @@ class EncodeWidgetDirectiveValuesTest extends TestCase
         $this->assertSame($received, rawurldecode($encoded));
     }
 
+    /**
+     * Test other values are left to magento
+     */
     public function testOtherValuesAreLeftToMagento(): void
     {
         $params = [
@@ -57,6 +78,9 @@ class EncodeWidgetDirectiveValuesTest extends TestCase
         $this->assertSame($params, $this->encode($params));
     }
 
+    /**
+     * Test the preview options parameter is never part of a directive
+     */
     public function testThePreviewOptionsParameterIsNeverPartOfADirective(): void
     {
         $widget = $this->createStub(\Magento\Widget\Model\Widget::class);

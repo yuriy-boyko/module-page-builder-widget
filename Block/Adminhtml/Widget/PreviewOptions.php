@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace MageOS\PageBuilderWidget\Block\Adminhtml\Widget;
 
+use Magento\Framework\Data\Form;
 use Magento\Framework\Data\Form\Element\AbstractElement;
 use Magento\Framework\Data\Form\Element\Fieldset;
 use Magento\Framework\View\Element\AbstractBlock;
@@ -18,14 +19,18 @@ class PreviewOptions extends AbstractBlock
 {
     /**
      * Called by Magento\Widget\Block\Adminhtml\Widget\Options for the parameter's field
+     *
+     * @param AbstractElement $element
      */
     public function prepareElementHtml(AbstractElement $element): AbstractElement
     {
         $fieldset = $this->findFieldset($element);
+        /** @var Form|null $form the element is not always in a form */
+        $form = $element->getForm();
         if ($fieldset !== null) {
-            $fieldset->removeField($element->getId());
-        } elseif ($element->getForm() !== null) {
-            $element->getForm()->removeField($element->getId());
+            $fieldset->removeField((string)$element->getId());
+        } elseif ($form !== null) {
+            $form->removeField((string)$element->getId());
         }
 
         return $element;
@@ -39,8 +44,14 @@ class PreviewOptions extends AbstractBlock
         return '';
     }
 
+    /**
+     * The fieldset of the widget form that holds the element
+     *
+     * @param AbstractElement $element
+     */
     private function findFieldset(AbstractElement $element): ?Fieldset
     {
+        /** @var Form|null $form the element is not always in a form */
         $form = $element->getForm();
         $fieldsetId = (string)$this->getData('fieldset_id');
         if ($form === null || $fieldsetId === '') {

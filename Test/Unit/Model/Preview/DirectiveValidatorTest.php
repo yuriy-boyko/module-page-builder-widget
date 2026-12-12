@@ -10,6 +10,8 @@ use PHPUnit\Framework\TestCase;
 class DirectiveValidatorTest extends TestCase
 {
     /**
+     * Directives
+     *
      * @return array<string, array{0: mixed, 1: bool}>
      */
     public static function directives(): array
@@ -26,12 +28,22 @@ class DirectiveValidatorTest extends TestCase
         ];
     }
 
+    /**
+     * Test only single widget directives are valid
+     *
+     * @param mixed $directive
+     * @param bool $valid
+     * @dataProvider directives
+     */
     #[DataProvider('directives')]
     public function testOnlySingleWidgetDirectivesAreValid(mixed $directive, bool $valid): void
     {
         $this->assertSame($valid, (new DirectiveValidator())->isValid($directive));
     }
 
+    /**
+     * Test preview ids
+     */
     public function testPreviewIds(): void
     {
         $validator = new DirectiveValidator();

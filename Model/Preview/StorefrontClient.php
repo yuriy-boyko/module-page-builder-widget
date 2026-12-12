@@ -22,17 +22,32 @@ class StorefrontClient
     public const XML_PATH_INTERNAL_URL = 'cms/pagebuilder_widget/preview_internal_url';
     public const XML_PATH_TIMEOUT = 'cms/pagebuilder_widget/preview_timeout';
 
+    /**
+     * Constructor
+     *
+     * @param ClientFactory $clientFactory
+     * @param RequestSigner $signer
+     * @param ResponseParser $parser
+     * @param ScopeConfigInterface $scopeConfig
+     * @param LoggerInterface $logger
+     * @param InternalUrlValidator $internalUrlValidator
+     */
     public function __construct(
         private readonly ClientFactory $clientFactory,
         private readonly RequestSigner $signer,
         private readonly ResponseParser $parser,
         private readonly ScopeConfigInterface $scopeConfig,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly InternalUrlValidator $internalUrlValidator
     ) {
     }
 
     /**
-     * @param array<string, string> $directives widget directives by preview id
+     * Renders the directives on the storefront of the store and theme
+     *
+     * @param StoreInterface $store
+     * @param int $themeId
+     * @param array<string,string> $directives widget directives by preview id
      * @return array{head: string, body_class: string, base_url: string, items: array<string, mixed>}
      * @throws LocalizedException when the storefront can't be reached or answers with something else
      */
@@ -60,7 +75,9 @@ class StorefrontClient
                 'http_errors' => false,
             ]);
         } catch (\Throwable $e) {
-            $this->logger->warning('MageOS_PageBuilderWidget: preview request to ' . $url . ' failed: ' . $e->getMessage());
+            $this->logger->warning(
+                'MageOS_PageBuilderWidget: preview request to ' . $url . ' failed: ' . $e->getMessage()
+            );
             throw new LocalizedException(__('The storefront could not be reached (%1).', $url));
         }
         if ($response->getStatusCode() !== 200) {
@@ -76,9 +93,12 @@ class StorefrontClient
     }
 
     /**
+     * Get target
+     *
      * The storefront URL, or the same path on the internal URL configured for servers that can't call their own
      * public URL (the request then carries the public host and scheme as headers).
      *
+     * @param string $url
      * @return array{0: string, 1: array<string, string>}
      */
     private function getTarget(string $url): array
@@ -87,6 +107,15 @@ class StorefrontClient
         if ($internal === '') {
             return [$url, []];
         }
+        if (!$this->internalUrlValidator->isValid(rtrim($internal, '/'))) {
+            // set outside the admin (env.php, config.php), where the backend model doesn't check it
+            $this->logger->warning(
+                'MageOS_PageBuilderWidget: ' . self::XML_PATH_INTERNAL_URL . ' is not an http(s) URL, ignored'
+            );
+
+            return [$url, []];
+        }
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction -- splits the store's own URL, no file access
         $public = parse_url($url);
         $host = (string)($public['host'] ?? '') . (isset($public['port']) ? ':' . $public['port'] : '');
         $path = (string)($public['path'] ?? '/') . (isset($public['query']) ? '?' . $public['query'] : '');
