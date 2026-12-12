@@ -4,3 +4,5 @@ parameters:
         - .
     excludePaths:
         - vendor/*
+        # Needs Magento's integration test framework (dev/tests/integration), which only a Magento project has
+        - Test/Integration/*
