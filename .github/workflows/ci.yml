@@ -53,14 +53,16 @@ jobs:
     uses: graycoreio/github-actions-magento2/.github/workflows/check-extension.yaml@2fe566d574daf91fe6e27612a3621b338301e8e2 # v9.4.1
     with:
       matrix: ${{ needs.compute_matrix.outputs.matrix }}
+      # cache-backend-file 1.4.9 (2026-12-10) warns about missing tag files, which the integration test
+      # framework of Magento 2.4.7 and 2.4.8 turns into errors. Remove once a fixed version is released.
+      extra_requirements: colinmollenhour/cache-backend-file:1.4.8
 
   check-extension-lowest:
     needs: compute_lowest_matrix
     uses: graycoreio/github-actions-magento2/.github/workflows/check-extension.yaml@2fe566d574daf91fe6e27612a3621b338301e8e2 # v9.4.1
     with:
       matrix: ${{ needs.compute_lowest_matrix.outputs.matrix }}
-      # cache-backend-file 1.4.9 (2026-12-10) warns about missing tag files, which Magento 2.4.7's
-      # integration test framework turns into errors. Remove once a fixed version is released.
+      # See check-extension above
       extra_requirements: colinmollenhour/cache-backend-file:1.4.8
 
   # Known security advisories in the dependencies this module allows
