@@ -38,5 +38,13 @@
         "psr-4": {
             "MageOS\\PageBuilderWidget\\": ""
         }
+    },
+    "config": {
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true,
+            "magento/composer-dependency-version-audit-plugin": false,
+            "magento/magento-composer-installer": false,
+            "phpstan/extension-installer": true
+        }
     }
 }
