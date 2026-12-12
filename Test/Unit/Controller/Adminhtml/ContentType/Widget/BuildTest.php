@@ -168,6 +168,7 @@ class BuildTest extends TestCase
      * @param array<mixed> $sourceOptions
      * @param string $posted
      * @param string $expected
+     * @dataProvider sourceModelSelectProvider
      */
     #[DataProvider('sourceModelSelectProvider')]
     public function testSourceModelSelectKeepsAnAllowedPostedValue(
