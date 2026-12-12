@@ -4,16 +4,15 @@ declare(strict_types=1);
 namespace MageOS\PageBuilderWidget\Test\Integration\Controller\Adminhtml;
 
 use Magento\Cms\Api\Data\PageInterface;
+use Magento\Cms\Api\Data\PageInterfaceFactory;
+use Magento\Cms\Api\PageRepositoryInterface;
 use Magento\Cms\Model\Template\FilterProvider;
-use Magento\Cms\Test\Fixture\Page as PageFixture;
 use Magento\Framework\Acl\Builder as AclBuilder;
 use Magento\Framework\App\Area;
 use Magento\Framework\App\Request\Http as HttpRequest;
 use Magento\Framework\App\Response\Http as HttpResponse;
 use Magento\Framework\Data\Form\FormKey;
 use Magento\Store\Model\App\Emulation;
-use Magento\TestFramework\Fixture\DataFixture;
-use Magento\TestFramework\Fixture\DataFixtureStorageManager;
 use Magento\TestFramework\TestCase\AbstractBackendController;
 use Magento\User\Model\User;
 
@@ -42,10 +41,13 @@ class WidgetElementTest extends AbstractBackendController
     /**
      * Test the form values become a directive that renders them unchanged on the storefront
      */
-    #[DataFixture(PageFixture::class, [], 'page')]
     public function testTheFormBecomesADirectiveThatKeepsTheValues(): void
     {
-        $page = DataFixtureStorageManager::getStorage()->get('page');
+        // Created here: Magento's CMS page data fixture only exists from 2.4.9 (the class's DB isolation removes it)
+        $page = $this->get(PageInterfaceFactory::class)->create();
+        $page->setIdentifier('mageos-pbw-link-target')->setTitle('PBW link target')->setIsActive(true);
+        $page->setData('stores', [0]);
+        $page = $this->get(PageRepositoryInterface::class)->save($page);
         $this->assertInstanceOf(PageInterface::class, $page);
         $anchorText = 'Tom & "Jerry" {braces} 100%';
 
