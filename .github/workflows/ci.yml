@@ -19,14 +19,25 @@ jobs:
   compute_matrix:
     runs-on: ubuntu-latest
     outputs:
-      matrix: ${{ steps.supported-version.outputs.matrix }}
+      matrix: ${{ steps.without-minimal.outputs.matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: graycoreio/github-actions-magento2/supported-version@2fe566d574daf91fe6e27612a3621b338301e8e2 # v9.4.1
         id: supported-version
         with:
           project: ecosystem
-      - run: echo '${{ steps.supported-version.outputs.matrix }}'
+      # The Mage-OS minimal edition has no Page Builder, which this module requires. Composer then has to pick one, and
+      # since repo.mage-os.org has magento/module-page-builder 2.2.7 (an alias requiring Mage-OS 4.2.0) it picks that
+      # one on Mage-OS 4.1.0 and cannot install it. The community edition, which ships Page Builder, stays.
+      - name: Leave out the Mage-OS minimal edition
+        id: without-minimal
+        env:
+          MATRIX: ${{ steps.supported-version.outputs.matrix }}
+        run: |
+          echo "matrix=$(echo "$MATRIX" | jq -c '
+            (.magento |= map(select(startswith("mage-os/project-minimal-edition") | not)))
+            | (.include |= map(select(.magento | startswith("mage-os/project-minimal-edition") | not)))')" >> "$GITHUB_OUTPUT"
+      - run: echo '${{ steps.without-minimal.outputs.matrix }}'
 
   # The lowest version composer.json allows: Magento 2.4.7 on PHP 8.2
   compute_lowest_matrix:
