@@ -46,7 +46,12 @@ define([
         this.storeSubscription = previewContext.selectedStoreId.subscribe(function () {
             self.loadPreview();
         });
-        ['stage:viewportChangeAfter', 'stage:viewportWidthChangeAfter'].forEach(function (name) {
+        // the viewport, the width picker of mage-os/module-page-builder-viewports and "Hide element frames" (frames.js)
+        [
+            'stage:viewportChangeAfter',
+            'stage:viewportWidthChangeAfter',
+            'stage:framesHiddenChangeAfter'
+        ].forEach(function (name) {
             events.on(name, function () {
                 if (self.widgetPreviewFrame) {
                     self.widgetPreviewFrame.layout();

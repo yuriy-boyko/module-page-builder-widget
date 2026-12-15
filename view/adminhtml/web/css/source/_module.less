@@ -11,6 +11,9 @@
 @mageos-pbw-store__border-color: #adadad;
 @mageos-pbw-store-focus__border-color: #007bdb;
 @mageos-pbw-store-label__color: #666;
+@mageos-pbw-frames__color: #fff;
+@mageos-pbw-frames-active__background: #000;
+@mageos-pbw-frames-hover__outline: 0 0 0 1px #999;
 @mageos-pbw-store-chevron: 'data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2210%22 height=%226%22 viewBox=%220 0 10 6%22%3E%3Cpath d=%22M1 1l4 4 4-4%22 fill=%22none%22 stroke=%22%23303030%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E';
 
 //
@@ -73,10 +76,60 @@
     }
 }
 
+//  Stage header from the left: the selectors added next to the viewport buttons make it too wide to be centered
+.pagebuilder-stage-wrapper .pagebuilder-header {
+    justify-content: left;
+}
+
 //  Header buttons container, lets the selectors next to the viewport buttons be centered vertically
 .pagebuilder-stage-wrapper .viewport-buttons {
     align-items: center;
     display: flex;
+}
+
+//  "Hide element frames" button (js/preview/frames.js), styled like Page Builder's Desktop and Mobile buttons next to
+//  it; dark while the frames are hidden
+.pagebuilder-stage-wrapper .mageos-pbw-frames {
+    color: @mageos-pbw-frames__color;
+    line-height: 0;
+
+    svg {
+        height: 20px;
+        width: 30px;
+    }
+
+    &.mageos-pbw-frames-hidden {
+        background: @mageos-pbw-frames-active__background;
+        opacity: 1;
+    }
+}
+
+//  Frames hidden: no stage frame around rows, column groups and columns (and no row name drawn in it), no 1px system
+//  border or outline around any element, no gap between rows and between columns, so the content is as wide as on the
+//  storefront. Doubled class so it wins over Page Builder's more specific rules. The element under the mouse that Page
+//  Builder marks active keeps its outline (a shadow, it takes no room), so editing still shows it.
+.pagebuilder-stage-wrapper.mageos-pbw-frameless.mageos-pbw-frameless {
+    .pagebuilder-content-type {
+        border-width: 0;
+        box-shadow: none;
+
+        &.pagebuilder-content-type-active:hover:not(.no-system-border) {
+            box-shadow: @mageos-pbw-frames-hover__outline;
+        }
+    }
+
+    .pagebuilder-content-type-affordance > .pagebuilder-display-label {
+        display: none;
+    }
+
+    //  !important: the stage also writes these gaps into generated rules with an id (#html-body [data-pb-style=...])
+    .pagebuilder-affordance-row {
+        margin-bottom: 0 !important;
+    }
+
+    .pagebuilder-content-type.pagebuilder-column {
+        margin-right: 0 !important;
+    }
 }
 
 //  'Preview widgets as' store view selector in the stage header, next to the viewport buttons

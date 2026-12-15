@@ -92,6 +92,9 @@ the store view's language, currency and URLs. Hyvä and Luma (and other themes) 
   narrow column gets the breakpoints of the page, as on the storefront. The stage draws editing frames around columns
   that the storefront does not have, so a widget in a column (row > column group > column line > column) is laid out at
   the width it has on the storefront and scaled down to fit its element; nesting deeper than that is not corrected.
+  The **Hide element frames** button next to Page Builder's Desktop and Mobile buttons hides those frames (and the
+  1px borders and gaps the stage adds around every element); the element then has its storefront width and nothing is
+  scaled. It triggers `stage:framesHiddenChangeAfter`, which the width picker of `MageOS_PageBuilderViewports` uses.
   The iframe ignores the mouse, so the element's toolbar, editing and drag and drop work as usual.
 - **No scripts.** Preview iframes don't run scripts, so they show what a visitor sees before the page's scripts run.
   A few default rules (`MageOS_PageBuilderWidget::css/preview.css`) show only the first slide of common sliders and

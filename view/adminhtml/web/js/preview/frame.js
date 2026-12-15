@@ -9,8 +9,9 @@
  */
 define([
     'underscore',
-    'Magento_PageBuilder/js/config'
-], function (_, Config) {
+    'Magento_PageBuilder/js/config',
+    'MageOS_PageBuilderWidget/js/preview/frames'
+], function (_, Config, previewFrames) {
     'use strict';
 
     /**
@@ -173,7 +174,10 @@ define([
         function applyWidths() {
             var pageWidth = getPageWidth(host, elementWidth);
 
-            contentWidth = getStorefrontWidth(host, elementWidth, pageWidth);
+            // frames of the stage hidden ("Hide element frames", frames.js): the element is as wide as on the
+            // storefront, so the widget is laid out at its width and not scaled
+            contentWidth = previewFrames.hidden() ? elementWidth :
+                getStorefrontWidth(host, elementWidth, pageWidth);
             scale = contentWidth > elementWidth ? elementWidth / contentWidth : 1;
             wrapper.style.width = elementWidth + 'px';
             iframe.style.width = Math.max(pageWidth, contentWidth) + 'px';

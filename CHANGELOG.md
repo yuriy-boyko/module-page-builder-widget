@@ -57,6 +57,7 @@ working.
   updates it with the module (`composer require mage-os/module-page-builder-widget:^2.0 -W`).
 - `Model\Preview\StorefrontClient` takes an `InternalUrlValidator` as a new constructor argument.
 ### Changed
+- The stage header is aligned to the left instead of centered, so the store view selector added to it fits.
 - The "Preview widgets as" store view selector has its own light surface, like the width picker of
   `mage-os/module-page-builder-viewports` next to it, so it is readable on the dark stage header of Magento's admin
   theme and on the light one of the Mage-OS admin theme.
@@ -82,6 +83,12 @@ working.
   `view/base`), and the `js` option is a static script file. The preview templates, blocks and styles this module shipped for Magento's own widgets are
   removed: those widgets are previewed with their real templates.
 ### Added
+- A "Hide element frames" button next to Page Builder's Desktop and Mobile buttons, with a tooltip. It hides what the
+  stage draws around the content and the storefront does not have (15px frames around rows, column groups and
+  columns, the row names in them, the 1px border and outline of every element, the 1px gaps between rows and between
+  columns), so the content has its storefront width and widgets in columns are shown at the width of their element
+  without scaling. The element under the mouse keeps its outline. Preview only, nothing is saved. Triggers
+  `stage:framesHiddenChangeAfter` for other modules.
 - Translations: `i18n/en_US.csv` and `i18n/it_IT.csv` (Italian) for the CMS Widget element, its previews, the
   settings and the ACL resource.
 - ACL resource `MageOS_PageBuilderWidget::widget` for the CMS Widget element, and a README section on the security of
