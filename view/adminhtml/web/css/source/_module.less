@@ -4,12 +4,14 @@
 //  Variables
 //  _____________________________________________
 
-@mageos-pbw-label__color: #c4c1bd;
-@mageos-pbw-select__color: #fff;
-@mageos-pbw-select-focus__border-color: #eb5202;
-@mageos-pbw-option__background-color: #fff;
-@mageos-pbw-option__color: #303030;
-@mageos-pbw-store-chevron: 'data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2210%22 height=%226%22 viewBox=%220 0 10 6%22%3E%3Cpath d=%22M1 1l4 4 4-4%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E';
+//  The store selector has its own light surface, like the width picker of mage-os/module-page-builder-viewports next
+//  to it, because the stage header is dark in Magento/backend and light in the Mage-OS admin theme
+@mageos-pbw-store__background: #fff;
+@mageos-pbw-store__color: #303030;
+@mageos-pbw-store__border-color: #adadad;
+@mageos-pbw-store-focus__border-color: #007bdb;
+@mageos-pbw-store-label__color: #666;
+@mageos-pbw-store-chevron: 'data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2210%22 height=%226%22 viewBox=%220 0 10 6%22%3E%3Cpath d=%22M1 1l4 4 4-4%22 fill=%22none%22 stroke=%22%23303030%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E';
 
 //
 //  Widget form
@@ -81,14 +83,16 @@
 .pagebuilder-stage-wrapper .mageos-pbw-preview-store {
     align-items: center;
     align-self: center;
-    border-left: 1px solid rgba(255, 255, 255, .15);
+    background: @mageos-pbw-store__background;
+    border: 1px solid @mageos-pbw-store__border-color;
+    border-radius: 3px;
     display: inline-flex;
     gap: 10px;
     margin-left: 16px;
-    padding-left: 16px;
+    padding: 3px 6px 3px 12px;
 
     .mageos-pbw-preview-store-label {
-        color: @mageos-pbw-label__color;
+        color: @mageos-pbw-store-label__color;
         cursor: pointer;
         font-size: 1.1rem;
         font-weight: 600;
@@ -102,37 +106,34 @@
         -moz-appearance: none;
         -webkit-appearance: none;
         appearance: none;
-        background: rgba(255, 255, 255, .08) url('@{mageos-pbw-store-chevron}') no-repeat right 11px center;
-        border: 1px solid rgba(255, 255, 255, .28);
+        background-color: @mageos-pbw-store__background;
+        background-image: url('@{mageos-pbw-store-chevron}');
+        background-position: right 11px center;
+        background-repeat: no-repeat;
+        border: 1px solid @mageos-pbw-store__border-color;
         border-radius: 3px;
         box-shadow: none;
-        color: @mageos-pbw-select__color;
+        color: @mageos-pbw-store__color;
         cursor: pointer;
         font-size: 1.3rem;
         height: 33px;
         line-height: 1.2;
         max-width: 260px;
         min-width: 180px;
-        outline: none;
         overflow: hidden;
-        padding: 0 32px 0 11px;
+        padding: 0 32px 0 12px;
         text-overflow: ellipsis;
-        transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
         white-space: nowrap;
 
-        &:hover {
-            background-color: rgba(255, 255, 255, .14);
-            border-color: rgba(255, 255, 255, .5);
-        }
-
         &:focus {
-            border-color: @mageos-pbw-select-focus__border-color;
-            box-shadow: 0 0 0 2px rgba(235, 82, 2, .35);
+            border-color: @mageos-pbw-store-focus__border-color;
+            box-shadow: none;
+            outline: 0;
         }
 
         option {
-            background: @mageos-pbw-option__background-color;
-            color: @mageos-pbw-option__color;
+            background: @mageos-pbw-store__background;
+            color: @mageos-pbw-store__color;
         }
     }
 }

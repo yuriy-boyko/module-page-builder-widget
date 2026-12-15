@@ -57,6 +57,9 @@ working.
   updates it with the module (`composer require mage-os/module-page-builder-widget:^2.0 -W`).
 - `Model\Preview\StorefrontClient` takes an `InternalUrlValidator` as a new constructor argument.
 ### Changed
+- The "Preview widgets as" store view selector has its own light surface, like the width picker of
+  `mage-os/module-page-builder-viewports` next to it, so it is readable on the dark stage header of Magento's admin
+  theme and on the light one of the Mage-OS admin theme.
 - README: new introduction and feature list, and new screenshots in `docs/images` (the documentation folder is now
   `docs/`, excluded from Composer archives by `.gitattributes` with `.github/`); the old screenshot is removed.
 - PHPStan level 8 and the Magento coding standard report no errors or warnings; the admin LESS uses variables and
