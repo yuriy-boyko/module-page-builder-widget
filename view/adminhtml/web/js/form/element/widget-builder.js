@@ -190,7 +190,15 @@ define([
                 errorClass: 'mage-error'
             });
 
-            return $form.valid();
+            if ($form.valid()) {
+                return true;
+            }
+            // the first wrong field can be outside of the visible part of a long form
+            $form.find('label.mage-error:visible').first().each(function () {
+                this.scrollIntoView({block: 'center'});
+            });
+
+            return false;
         },
 
         /**

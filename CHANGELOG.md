@@ -106,6 +106,8 @@ working.
 - README sections "Compatibility", "Configuration", "Troubleshooting", "Tests" and "Security".
 
 ### Fixed
+- Saving a CMS Widget element with an empty required field below or above the visible part of the form seemed to do nothing:
+  it scrolls to the first message.
 - README: the settings are under Stores > Configuration > **General** > Content Management > Page Builder CMS Widget,
   and the timeout setting is now described.
 - CMS Widget elements read through GraphQL (CMS pages and blocks, product and category descriptions) got the extra
