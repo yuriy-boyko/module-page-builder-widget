@@ -109,6 +109,8 @@ working.
 - README sections "Compatibility", "Configuration", "Troubleshooting", "Tests" and "Security".
 
 ### Fixed
+- A double quote in a product condition (`5" pipe`) broke the saved widget: the storefront showed an error instead of
+  the products. Conditions are stored as Magento's "Insert Widget" stores them.
 - No previews ("The storefront did not return the previews") when those of one request were larger than about 1 MB, for
   example ten product lists.
 - Saving a CMS Widget element with an empty required field below or above the visible part of the form seemed to do nothing:

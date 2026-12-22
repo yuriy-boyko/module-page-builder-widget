@@ -161,6 +161,32 @@ class BuildTest extends TestCase
     }
 
     /**
+     * The widgets HTML-decode the encoded conditions before they read the JSON: an escaped quote would break it.
+     */
+    public function testConditionsAreNotEscaped(): void
+    {
+        $conditions = [
+            '1' => ['type' => 'Combine', 'aggregator' => 'all', 'value' => '1', 'new_child' => ''],
+            '1--1' => ['type' => 'Product', 'attribute' => 'name', 'operator' => '>=', 'value' => '5" pipe & <b>'],
+        ];
+        $config = new DataObject(['parameters' => ['condition' => new DataObject(['type' => 'label'])]]);
+
+        $params = $this->build->sanitizeWidgetParams(['conditions' => $conditions], $config);
+
+        $this->assertSame(['conditions' => $conditions], $params);
+    }
+
+    /**
+     * Magento encodes conditions from an array only
+     */
+    public function testConditionsThatAreNoListAreDropped(): void
+    {
+        $config = new DataObject(['parameters' => ['conditions' => new DataObject(['type' => 'label'])]]);
+
+        $this->assertSame([], $this->build->sanitizeWidgetParams(['conditions' => 'x'], $config));
+    }
+
+    /**
      * Test a source model select keeps an allowed posted value, also of a plain label option
      *
      * Magento's select element renders an option given as a plain label with its array key as value.

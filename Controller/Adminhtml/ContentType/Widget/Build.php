@@ -105,6 +105,15 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
                 unset($params[$key]);
                 continue;
             }
+            if ($key === 'conditions') {
+                // Not HTML-escaped here: Magento stores the conditions as encoded JSON, escapes that for the directive,
+                // and the widgets HTML-decode all of it before they read the JSON, where a decoded quote would end a
+                // value.
+                if (!is_array($value)) {
+                    unset($params[$key]);
+                }
+                continue;
+            }
             switch ($paramsConfig[$paramsConfigKey]->getType()) {
                 case 'select':
                     $options = $this->getSelectOptions($paramsConfig[$paramsConfigKey]);
