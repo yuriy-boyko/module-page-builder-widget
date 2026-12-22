@@ -89,6 +89,9 @@ working.
   columns), so the content has its storefront width and widgets in columns are shown at the width of their element
   without scaling. The element under the mouse keeps its outline. Preview only, nothing is saved. Triggers
   `stage:framesHiddenChangeAfter` for other modules.
+  The button has its own light surface, so it is readable on the dark stage header of Magento/backend and on the light
+  one of the Mage-OS admin theme.
+- The stage header wraps on narrower screens, so the template buttons do not cover the controls added to it.
 - Translations: `i18n/en_US.csv` and `i18n/it_IT.csv` (Italian) for the CMS Widget element, its previews, the
   settings and the ACL resource.
 - ACL resource `MageOS_PageBuilderWidget::widget` for the CMS Widget element, and a README section on the security of

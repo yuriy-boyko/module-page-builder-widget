@@ -11,8 +11,11 @@
 @mageos-pbw-store__border-color: #adadad;
 @mageos-pbw-store-focus__border-color: #007bdb;
 @mageos-pbw-store-label__color: #666;
-@mageos-pbw-frames__color: #fff;
+@mageos-pbw-frames__background: #fff;
+@mageos-pbw-frames__color: #303030;
+@mageos-pbw-frames__border-color: #adadad;
 @mageos-pbw-frames-active__background: #000;
+@mageos-pbw-frames-active__color: #fff;
 @mageos-pbw-frames-active__outline: 0 0 0 1px #999;
 @mageos-pbw-store-chevron: 'data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2210%22 height=%226%22 viewBox=%220 0 10 6%22%3E%3Cpath d=%22M1 1l4 4 4-4%22 fill=%22none%22 stroke=%22%23303030%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E';
 
@@ -87,11 +90,69 @@
     display: flex;
 }
 
-//  'Hide element frames' button (js/preview/frames.js), styled like Page Builder's Desktop and Mobile buttons next to
-//  it; dark while the frames are hidden
-.pagebuilder-stage-wrapper .mageos-pbw-frames {
+//  Header on one line when there is room, on more lines when there is not: Page Builder places the template buttons over
+//  the right end of the header, where they would cover the selectors. Doubled class so it wins over the admin theme.
+.pagebuilder-stage-wrapper .pagebuilder-header.pagebuilder-header {
+    flex-wrap: wrap;
+    height: auto;
+    row-gap: 8px;
+
+    .viewport-buttons {
+        flex-wrap: wrap;
+        row-gap: 8px;
+    }
+
+    .template-buttons {
+        margin-left: auto;
+        position: static;
+    }
+}
+
+//  Too narrow for one line: the buttons stay on the first one, with the template buttons, and the selectors go to the last
+@media only screen and (max-width: 1750px) {
+    .pagebuilder-stage-wrapper .pagebuilder-header.pagebuilder-header {
+        column-gap: 8px;
+
+        .viewport-buttons {
+            display: contents;
+        }
+
+        .template-buttons {
+            order: 1;
+        }
+
+        //  ends the first line
+        &::after {
+            content: '';
+            flex-basis: 100%;
+            order: 1;
+        }
+
+        .mageos-pbw-preview-store {
+            flex: 1 1 280px;
+            margin-left: 0;
+            max-width: max-content;
+            min-width: 0;
+            order: 2;
+
+            .mageos-pbw-preview-store-select {
+                flex: 1 1 auto;
+                min-width: 0;
+            }
+        }
+    }
+}
+
+//  'Hide element frames' button (js/preview/frames.js), next to Page Builder's Desktop and Mobile buttons. It has its own
+//  light surface, like the store selector; dark while the frames are hidden. Doubled class so it wins over the header
+//  button rules of the admin theme.
+.pagebuilder-stage-wrapper .mageos-pbw-frames.mageos-pbw-frames {
+    background: @mageos-pbw-frames__background;
+    border: 1px solid @mageos-pbw-frames__border-color;
+    border-radius: 3px;
     color: @mageos-pbw-frames__color;
     line-height: 0;
+    opacity: 1;
 
     svg {
         height: 20px;
@@ -100,7 +161,8 @@
 
     &.mageos-pbw-frames-hidden {
         background: @mageos-pbw-frames-active__background;
-        opacity: 1;
+        border-color: @mageos-pbw-frames-active__background;
+        color: @mageos-pbw-frames-active__color;
     }
 }
 
@@ -189,20 +251,6 @@
         option {
             background: @mageos-pbw-store__background;
             color: @mageos-pbw-store__color;
-        }
-    }
-}
-
-//  Room for the template buttons on the right of the header
-@media (max-width: 1365px) {
-    .pagebuilder-stage-wrapper .mageos-pbw-preview-store {
-        .mageos-pbw-preview-store-label {
-            display: none;
-        }
-
-        .mageos-pbw-preview-store-select {
-            max-width: 200px;
-            min-width: 140px;
         }
     }
 }
