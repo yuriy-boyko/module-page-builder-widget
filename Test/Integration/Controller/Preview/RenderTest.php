@@ -16,6 +16,7 @@ use Magento\Store\Test\Fixture\Store as StoreFixture;
 use Magento\TestFramework\Fixture\Config as ConfigFixture;
 use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\Fixture\DataFixtureStorageManager;
+use Magento\TestFramework\Fixture\DbIsolation;
 use Magento\TestFramework\TestCase\AbstractController;
 
 /**
@@ -48,8 +49,11 @@ class RenderTest extends AbstractController
 
     /**
      * Test a store view that shares its URL with the default one is rendered in its own language
+     *
+     * No transaction: a new store view may need new sequence tables. The fixtures remove what they create.
      */
     #[
+        DbIsolation(false),
         DataFixture(StoreFixture::class, ['code' => 'pbw_italian'], 'store'),
         ConfigFixture('general/locale/code', 'it_IT', 'store', 'pbw_italian'),
         DataFixture(BlockFixture::class, ['content' => '<p>Preview of the fixture block</p>'], 'block')
