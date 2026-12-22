@@ -14,8 +14,8 @@ define([
     'use strict';
 
     var MAX_BATCH = 50,
-        // characters of the directives in one request, so many long ones stay below the server's limits
-        MAX_SIZE = 1000000,
+        // url-encoded characters of the directives in one request: below 1 MB, nginx's default limit of a request
+        MAX_SIZE = 900000,
         // requests for the parts of a failed batch: enough to find one widget in 50 (two for each time it is halved)
         MAX_RETRIES = 12,
         cache = {},
@@ -115,7 +115,7 @@ define([
     }
 
     /**
-     * The ids of a queue in batches of MAX_BATCH widgets and MAX_SIZE characters (a longer widget is alone)
+     * The ids of a queue in batches of MAX_BATCH widgets and MAX_SIZE characters
      *
      * @param {Object} items directives by id
      * @returns {Array}
@@ -125,12 +125,13 @@ define([
             size = 0;
 
         _.each(items, function (directive, id) {
-            var batch = _.last(batches);
+            var batch = _.last(batches),
+                length = encodeURIComponent(directive).length;
 
-            size += directive.length;
+            size += length;
             if (!batch || batch.length === MAX_BATCH || size > MAX_SIZE) {
                 batches.push([id]);
-                size = directive.length;
+                size = length;
             } else {
                 batch.push(id);
             }

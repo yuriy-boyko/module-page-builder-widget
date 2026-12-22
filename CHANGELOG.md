@@ -127,7 +127,7 @@ working.
 - Previews shared the block cache with the storefront. After the preview of a product list, "Add to Cart" on a page with
   the same list could return to the address of the preview (404). Previews don't use that cache now, so they are always
   current too.
-- Widgets over 64 KB, or with a single brace in a value, had no preview. The limit is 1 MB now, and a refused widget gets a
+- Widgets over 64 KB, or with a single brace in a value, had no preview. The limit is 256 KB now, and a refused widget gets a
   message that says why.
 - A category with "Use Parent Category Settings" was previewed with its own custom theme.
 - The "Preview widgets as" selector offered inactive store views without a hint: they are marked now.

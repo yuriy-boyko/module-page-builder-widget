@@ -27,8 +27,8 @@ class DirectiveValidatorTest extends TestCase
             'single braces' => ['{{widget type="X" title="a {b} c"}}', true],
             'braces next to the end' => ['{{widget type="X" title="{b}}}', false],
             'directive after a brace' => ['{{widget type="X" title="{{{config path=1}}"}}', false],
-            'long' => ['{{widget type="X" title="' . str_repeat('a {b} ', 100000) . '"}}', true],
-            'too long' => ['{{widget type="X" title="' . str_repeat('a', 1048576) . '"}}', false],
+            'long' => ['{{widget type="X" title="' . str_repeat('a {b} ', 40000) . '"}}', true],
+            'too long' => ['{{widget type="X" title="' . str_repeat('a', 262144) . '"}}', false],
             'not a string' => [['{{widget type="X"}}'], false],
         ];
     }

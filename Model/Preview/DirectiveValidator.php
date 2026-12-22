@@ -10,7 +10,11 @@ namespace MageOS\PageBuilderWidget\Model\Preview;
 class DirectiveValidator
 {
     public const MAX_ITEMS = 200;
-    public const MAX_LENGTH = 1048576;
+    /**
+     * Bytes of a directive: also url-encoded (up to three times as long) below 1 MB, the default request size limit
+     * of nginx. Magento's template filter gives up at about 1 MB too (pcre.backtrack_limit): it shows the directive.
+     */
+    public const MAX_LENGTH = 262144;
 
     /**
      * Whether the value is a single widget directive
