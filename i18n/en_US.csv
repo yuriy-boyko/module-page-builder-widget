@@ -23,6 +23,7 @@
 "The deployment has no encryption key.","The deployment has no encryption key."
 "The storefront did not return the previews.","The storefront did not return the previews."
 "The storefront could not be reached (%1).","The storefront could not be reached (%1)."
+"The storefront gave no answer in time (%1).","The storefront gave no answer in time (%1)."
 "The storefront answered with HTTP %1 (%2).","The storefront answered with HTTP %1 (%2)."
 "Page Builder CMS Widget element","Page Builder CMS Widget element"
 "Page Builder CMS Widget","Page Builder CMS Widget"

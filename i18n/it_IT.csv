@@ -23,6 +23,7 @@
 "The deployment has no encryption key.","L'installazione non ha una chiave di crittografia."
 "The storefront did not return the previews.","Il negozio non ha restituito le anteprime."
 "The storefront could not be reached (%1).","Impossibile raggiungere il negozio (%1)."
+"The storefront gave no answer in time (%1).","Il negozio non ha risposto in tempo (%1)."
 "The storefront answered with HTTP %1 (%2).","Il negozio ha risposto con HTTP %1 (%2)."
 "Page Builder CMS Widget element","Elemento Widget CMS di Page Builder"
 "Page Builder CMS Widget","Widget CMS di Page Builder"

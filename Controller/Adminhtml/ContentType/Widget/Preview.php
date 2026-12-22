@@ -12,6 +12,7 @@ use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Model\StoreManagerInterface;
+use MageOS\PageBuilderWidget\Model\Preview\BatchFailedException;
 use MageOS\PageBuilderWidget\Model\Preview\CustomTheme;
 use MageOS\PageBuilderWidget\Model\Preview\DirectiveValidator;
 use MageOS\PageBuilderWidget\Model\Preview\StorefrontClient;
@@ -75,7 +76,12 @@ class Preview extends Action implements HttpPostActionInterface
 
         try {
             $store = $this->getStore((int)$this->getRequest()->getParam('store_id'));
+            // nothing is written to the session from here on: other requests of the admin don't wait for this one
+            $this->_getSession()->writeClose();
             $preview = $this->client->render($store, $this->getThemeId($store), $directives);
+        } catch (BatchFailedException $e) {
+            // the stage asks again for parts of the batch, to find the widget that fails
+            return $result->setData(['error' => $e->getMessage(), 'retry' => true]);
         } catch (LocalizedException $e) {
             return $result->setData(['error' => $e->getMessage()]);
         }

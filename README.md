@@ -234,6 +234,9 @@ and, for a widget that fails, `var/log/exception.log` (`MageOS_PageBuilderWidget
 - **"The storefront could not be reached"**: this server can't call the store view's secure base URL (DNS, firewall,
   load balancer, self-signed certificate), or the storefront took longer than the Widget Preview Timeout (the log
   says which). Set the Storefront URL for Widget Previews, or raise the timeout (see Configuration).
+- **"The storefront gave no answer in time" or "answered with HTTP 500" for single elements**: the widget of that element
+  is too slow or stops the page with a fatal error. The other widgets of the stage are asked for without it; the log
+  has its directive.
 - **"The storefront answered with HTTP 403"**: the storefront refused the signed request. The servers must share the
   same `crypt/key` in `app/etc/env.php` and the same cache backend, and their clocks must not differ by more than 60
   seconds.

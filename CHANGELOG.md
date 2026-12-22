@@ -124,6 +124,9 @@ working.
   and the page's `lang`.
 - Previews were unstyled with "Use CSS critical path" (Stores > Configuration > Advanced > Developer): style sheets that
   a script switches on once they are loaded are switched on in the preview.
+- One widget that stops the storefront page (fatal error, `exit`) or is too slow left up to 50 elements without a preview.
+  The stage asks again for parts of the batch, so only that element has none, and the log names its directive.
+- Other admin requests of the same user waited while previews were rendered (session lock).
 - Choosing "-- Please Select --" for an existing widget and saving kept the widget without a word. "Save" asks for a
   widget type now. An element whose widget type doesn't exist (its module is disabled) can still be saved unchanged.
 - A preview that failed once stayed that way until the page was reloaded. It is asked for again now.

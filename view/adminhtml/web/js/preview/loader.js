@@ -1,7 +1,8 @@
 /**
  * Loads CMS Widget previews in batches: the previews asked for in the same moment (a stage opening with many widgets)
  * go to the server in one request. Results are kept until reload(), so a widget that Page Builder renders again (moved,
- * viewport switched) needs no new request. Errors are not kept: the next time the preview is asked for again.
+ * viewport switched) needs no new request. When the storefront fails to render a batch, it is asked for in halves, until
+ * only the widget that fails has no preview. Errors are not kept: the next time the preview is asked for again.
  */
 define([
     'jquery',
@@ -13,6 +14,8 @@ define([
     'use strict';
 
     var MAX_BATCH = 50,
+        // requests for the parts of a failed batch: enough to find one widget in 50 (two for each time it is halved)
+        MAX_RETRIES = 12,
         cache = {},
         queues = {},
         counter = 0,
@@ -33,8 +36,21 @@ define([
     /**
      * @param {Object} queue
      * @param {Array} ids
+     * @param {String} message
      */
-    function send(queue, ids) {
+    function reject(queue, ids, message) {
+        _.each(ids, function (id) {
+            forget(queue, id);
+            queue.deferreds[id].reject(message);
+        });
+    }
+
+    /**
+     * @param {Object} queue
+     * @param {Array} ids
+     * @param {Object} retry of the batch: {count: requests sent again, parts: ids still to ask for, message: error}
+     */
+    function send(queue, ids, retry) {
         var items = {};
 
         _.each(ids, function (id) {
@@ -54,6 +70,12 @@ define([
                 items: items
             }
         }).done(function (response) {
+            if (response && response.error && response.retry && ids.length > 1) {
+                retry.message = response.error;
+                retry.parts.push(ids.slice(0, Math.ceil(ids.length / 2)), ids.slice(Math.ceil(ids.length / 2)));
+
+                return;
+            }
             _.each(ids, function (id) {
                 var item = response && response.items ? response.items[id] : null;
 
@@ -75,11 +97,18 @@ define([
                 });
             });
         }).fail(function (xhr) {
-            _.each(ids, function (id) {
-                forget(queue, id);
-                queue.deferreds[id].reject(xhr && xhr.status === 403 ?
-                    $t('You are not allowed to preview widgets.') : $t('The preview could not be loaded.'));
-            });
+            reject(queue, ids, xhr && xhr.status === 403 ?
+                $t('You are not allowed to preview widgets.') : $t('The preview could not be loaded.'));
+        }).always(function () {
+            // one after the other: a storefront in trouble doesn't get more requests at a time than before
+            if (retry.parts.length && retry.count < MAX_RETRIES) {
+                retry.count++;
+                send(queue, retry.parts.shift(), retry);
+            } else {
+                _.each(retry.parts.splice(0), function (part) {
+                    reject(queue, part, retry.message);
+                });
+            }
         });
     }
 
@@ -91,7 +120,7 @@ define([
 
         delete queues[queueKey];
         _.each(_.chunk ? _.chunk(_.keys(queue.items), MAX_BATCH) : [_.keys(queue.items)], function (ids) {
-            send(queue, ids);
+            send(queue, ids, {count: 0, parts: [], message: ''});
         });
     }
 
