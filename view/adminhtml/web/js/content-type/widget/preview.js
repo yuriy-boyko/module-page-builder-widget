@@ -47,6 +47,9 @@ define([
         this.storeSubscription = previewContext.selectedStoreId.subscribe(function () {
             self.loadPreview();
         });
+        this.reloadSubscription = loader.reloads.subscribe(function () {
+            self.loadPreview();
+        });
         // the viewport, the width picker of mage-os/module-page-builder-viewports and "Hide element frames" (frames.js)
         [
             'stage:viewportChangeAfter',
@@ -70,6 +73,7 @@ define([
     Preview.prototype.destroy = function () {
         BasePreview.prototype.destroy.call(this);
         this.storeSubscription.dispose();
+        this.reloadSubscription.dispose();
         events.off(this.eventNamespace);
         // a preview still loading is ignored
         this.widgetLoadCount++;

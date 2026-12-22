@@ -152,8 +152,8 @@ missing spacing or colours.
   mobile width.
 - The preview of one stage is a single request to `pagebuilderwidget/contenttype_widget/preview` in the browser's
   network tab; its response contains each widget's HTML, style sheets and scripts, and whether it failed.
-- A failed preview is logged on the storefront side (`var/log/system.log`, "MageOS_PageBuilderWidget: unable to render
-  the preview of ...").
+- A failed preview is logged on the storefront side (`var/log/exception.log`, "MageOS_PageBuilderWidget: unable to
+  render the preview of ...").
 - The storefront must be unaffected: preview templates, CSS and JS are never used there.
 
 ## Things to avoid

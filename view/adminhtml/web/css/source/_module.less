@@ -161,10 +161,11 @@
     }
 }
 
-//  'Hide element frames' button (js/preview/frames.js), next to Page Builder's Desktop and Mobile buttons. It has its own
-//  light surface, like the store selector; dark while the frames are hidden. Doubled class so it wins over the header
+//  'Hide element frames' (js/preview/frames.js) and 'Reload widget previews' (js/preview/loader.js) buttons, next to Page
+//  Builder's Desktop and Mobile buttons. They have their own light surface, like the store selector; dark while the frames are hidden. Doubled class so it wins over the header
 //  button rules of the admin theme.
-.pagebuilder-stage-wrapper .mageos-pbw-frames.mageos-pbw-frames {
+.pagebuilder-stage-wrapper .mageos-pbw-frames.mageos-pbw-frames,
+.pagebuilder-stage-wrapper .mageos-pbw-reload.mageos-pbw-reload {
     background: @mageos-pbw-frames__background;
     border: 1px solid @mageos-pbw-frames__border-color;
     border-radius: 3px;

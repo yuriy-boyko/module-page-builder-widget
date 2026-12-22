@@ -83,6 +83,8 @@ working.
   `view/base`), and the `js` option is a static script file. The preview templates, blocks and styles this module shipped for Magento's own widgets are
   removed: those widgets are previewed with their real templates.
 ### Added
+- A "Reload widget previews" button in the stage toolbar: loads the previews again after a block or product they show was
+  changed in another tab, without reloading the page.
 - A "Hide element frames" button next to Page Builder's Desktop and Mobile buttons, with a tooltip. It hides what the
   stage draws around the content and the storefront does not have (15px frames around rows, column groups and
   columns, the row names in them, the 1px border and outline of every element, the 1px gaps between rows and between
@@ -122,6 +124,7 @@ working.
   and the page's `lang`.
 - Previews were unstyled with "Use CSS critical path" (Stores > Configuration > Advanced > Developer): style sheets that
   a script switches on once they are loaded are switched on in the preview.
+- A preview that failed once stayed that way until the page was reloaded. It is asked for again now.
 - A widget that fails while its preview is rendered showed Magento's error text as if it were its content. The stage says
   now that the widget could not be rendered, and the log has the error and the directive.
 - The previews used the custom theme of a page, product or category also outside its "from" and "to" dates, and a custom

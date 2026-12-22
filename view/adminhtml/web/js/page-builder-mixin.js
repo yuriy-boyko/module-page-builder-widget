@@ -1,12 +1,13 @@
 /**
- * Adds the "Hide element frames" button and the "Preview as" store view selector of the CMS Widget previews to the stage
- * header (next to the viewport switcher). It is shown on CMS pages and blocks with CMS Widget elements, when there is more than one store view to
+ * Adds the "Hide element frames" and "Reload widget previews" buttons and the "Preview as" store view selector of the CMS
+ * Widget previews to the stage header (next to the viewport switcher). The selector is shown on CMS pages and blocks with CMS Widget elements, when there is more than one store view to
  * choose from.
  */
 define([
     'MageOS_PageBuilderWidget/js/preview/context',
-    'MageOS_PageBuilderWidget/js/preview/frames'
-], function (previewContext, previewFrames) {
+    'MageOS_PageBuilderWidget/js/preview/frames',
+    'MageOS_PageBuilderWidget/js/preview/loader'
+], function (previewContext, previewFrames, previewLoader) {
     'use strict';
 
     return function (PageBuilder) {
@@ -22,6 +23,7 @@ define([
         });
         PageBuilder.prototype.widgetPreviewContext = previewContext;
         PageBuilder.prototype.widgetPreviewFrames = previewFrames;
+        PageBuilder.prototype.widgetPreviewLoader = previewLoader;
 
         return PageBuilder;
     };

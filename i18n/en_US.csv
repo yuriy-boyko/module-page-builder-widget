@@ -7,6 +7,8 @@
 "Preview widgets as","Preview widgets as"
 "Only changes how CMS Widget previews look (theme, language, currency). It does not change which store view you are editing or what is saved.","Only changes how CMS Widget previews look (theme, language, currency). It does not change which store view you are editing or what is saved."
 "Widget preview not available","Widget preview not available"
+"Reload widget previews","Reload widget previews"
+"Shows changes made since to the blocks, products or images of the widgets.","Shows changes made since to the blocks, products or images of the widgets."
 "This widget could not be rendered because of an error.","This widget could not be rendered because of an error."
 "This widget shows no content for the previewed store view.","This widget shows no content for the previewed store view."
 "This widget shows its content with JavaScript only, which does not run in the preview.","This widget shows its content with JavaScript only, which does not run in the preview."

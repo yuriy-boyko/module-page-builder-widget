@@ -96,6 +96,8 @@ the store view's language, currency and URLs. Hyvä and Luma (and other themes) 
   1px borders and gaps the stage adds around every element); the element then has its storefront width and nothing is
   scaled. It triggers `stage:framesHiddenChangeAfter`, which the width picker of `MageOS_PageBuilderViewports` uses.
   The iframe ignores the mouse, so the element's toolbar, editing and drag and drop work as usual.
+- **Reload.** A preview stays as it was loaded while the page is open. The **Reload widget previews** button in the stage
+  toolbar loads all of them again, for example after a block or product they show was changed in another tab.
 - **No scripts.** Preview iframes don't run scripts, so they show what a visitor sees before the page's scripts run.
   A few default rules (`MageOS_PageBuilderWidget::css/preview.css`) show only the first slide of common sliders and
   hide Alpine's `x-cloak` parts. A widget that shows nothing without its scripts gets a note instead of an empty box.
@@ -227,7 +229,7 @@ CI.
 ## 🛠 Troubleshooting
 
 Each element that can't be previewed shows the reason on the stage; the details are in `var/log/system.log`
-(`MageOS_PageBuilderWidget:`).
+and, for a widget that fails, `var/log/exception.log` (`MageOS_PageBuilderWidget:`).
 
 - **"The storefront could not be reached"**: this server can't call the store view's secure base URL (DNS, firewall,
   load balancer, self-signed certificate), or the storefront took longer than the Widget Preview Timeout (the log
