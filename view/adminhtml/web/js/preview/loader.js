@@ -35,6 +35,8 @@ define([
                 'form_key': window.FORM_KEY,
                 'store_id': queue.storeId,
                 'theme_id': queue.themeId,
+                'theme_from': queue.themeFrom,
+                'theme_to': queue.themeTo,
                 items: items
             }
         }).done(function (response) {
@@ -83,7 +85,7 @@ define([
          */
         load: function (directive) {
             var current = context.get(),
-                queueKey = current.storeId + '|' + current.themeId,
+                queueKey = [current.storeId, current.themeId, current.themeFrom, current.themeTo].join('|'),
                 key = queueKey + '|' + directive,
                 deferred,
                 queue,
@@ -98,6 +100,8 @@ define([
                 queue = queues[queueKey] = {
                     storeId: current.storeId,
                     themeId: current.themeId,
+                    themeFrom: current.themeFrom,
+                    themeTo: current.themeTo,
                     items: {},
                     keys: {},
                     deferreds: {}

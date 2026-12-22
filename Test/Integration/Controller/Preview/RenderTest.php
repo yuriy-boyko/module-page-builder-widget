@@ -67,6 +67,19 @@ class RenderTest extends AbstractController
     }
 
     /**
+     * Test a custom theme that was deleted is replaced by the theme of the store view
+     */
+    #[DataFixture(BlockFixture::class, ['content' => '<p>Preview of the fixture block</p>'], 'block')]
+    public function testADeletedThemeIsReplacedByTheThemeOfTheStoreView(): void
+    {
+        $body = $this->body($this->blockDirective(), 1, 999999);
+        $this->post($body, $this->signer()->sign($body));
+
+        $this->assertSame(200, $this->httpResponse()->getHttpResponseCode());
+        $this->assertStringContainsString('Preview of the fixture block', (string)$this->httpResponse()->getBody());
+    }
+
+    /**
      * Test a request without a signature is refused
      */
     #[DataFixture(BlockFixture::class, ['content' => '<p>Preview of the fixture block</p>'], 'block')]
@@ -120,10 +133,15 @@ class RenderTest extends AbstractController
      *
      * @param string $directive
      * @param int $storeId
+     * @param int $themeId
      */
-    private function body(string $directive, int $storeId = 1): string
+    private function body(string $directive, int $storeId = 1, int $themeId = 0): string
     {
-        return $this->signer()->createBody(['store_id' => $storeId, 'theme_id' => 0, 'items' => ['w1' => $directive]]);
+        return $this->signer()->createBody([
+            'store_id' => $storeId,
+            'theme_id' => $themeId,
+            'items' => ['w1' => $directive],
+        ]);
     }
 
     /**

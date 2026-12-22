@@ -103,7 +103,7 @@ the store view's language, currency and URLs. Hyvä and Luma (and other themes) 
   Widget elements and more than one store view to choose from): the store views the page or block is assigned to,
   by default the default store view. It only changes how previews look, never which store view is edited or what is
   saved. Products and categories use the store view of the admin scope switcher. The theme is the custom theme of
-  the page, product or category when it has one, otherwise the store view's theme.
+  the page, product or category when it has one and today is between its dates, otherwise the store view's theme.
 
 #### When the server can't reach its own storefront URL
 

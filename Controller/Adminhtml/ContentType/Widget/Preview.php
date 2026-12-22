@@ -12,6 +12,7 @@ use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Model\StoreManagerInterface;
+use MageOS\PageBuilderWidget\Model\Preview\CustomTheme;
 use MageOS\PageBuilderWidget\Model\Preview\DirectiveValidator;
 use MageOS\PageBuilderWidget\Model\Preview\StorefrontClient;
 
@@ -33,13 +34,15 @@ class Preview extends Action implements HttpPostActionInterface
      * @param StorefrontClient $client
      * @param DirectiveValidator $validator
      * @param StoreManagerInterface $storeManager
+     * @param CustomTheme $customTheme
      */
     public function __construct(
         Context $context,
         private readonly JsonFactory $jsonFactory,
         private readonly StorefrontClient $client,
         private readonly DirectiveValidator $validator,
-        private readonly StoreManagerInterface $storeManager
+        private readonly StoreManagerInterface $storeManager,
+        private readonly CustomTheme $customTheme
     ) {
         parent::__construct($context);
     }
@@ -72,7 +75,7 @@ class Preview extends Action implements HttpPostActionInterface
 
         try {
             $store = $this->getStore((int)$this->getRequest()->getParam('store_id'));
-            $preview = $this->client->render($store, (int)$this->getRequest()->getParam('theme_id'), $directives);
+            $preview = $this->client->render($store, $this->getThemeId($store), $directives);
         } catch (LocalizedException $e) {
             return $result->setData(['error' => $e->getMessage()]);
         }
@@ -80,6 +83,24 @@ class Preview extends Action implements HttpPostActionInterface
         $preview['store_id'] = (int)$store->getId();
 
         return $result->setData($preview);
+    }
+
+    /**
+     * The custom theme of the page, product or category being edited, 0 when it has none or not today
+     *
+     * @param StoreInterface $store
+     */
+    private function getThemeId(StoreInterface $store): int
+    {
+        $from = $this->getRequest()->getParam('theme_from');
+        $to = $this->getRequest()->getParam('theme_to');
+
+        return $this->customTheme->getActiveId(
+            $store,
+            (int)$this->getRequest()->getParam('theme_id'),
+            is_string($from) ? $from : '',
+            is_string($to) ? $to : ''
+        );
     }
 
     /**

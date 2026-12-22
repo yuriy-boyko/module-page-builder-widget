@@ -5,7 +5,8 @@
  *   the page or block is assigned to (the default store view for "All Store Views").
  * - Products and categories: the store view of the admin scope switcher (the default store view for "All Store
  *   Views").
- * - Theme: the custom theme of the page, product or category being edited, otherwise the store view's theme.
+ * - Theme: the custom theme of the page, product or category being edited, otherwise the store view's theme. The
+ *   server checks its dates.
  *
  * The selected store view only changes how previews look; it never changes which values are edited or saved.
  */
@@ -139,14 +140,15 @@ define([
         },
 
         /**
-         * @returns {{storeId: Number, themeId: Number}}
+         * @returns {{storeId: Number, themeId: Number, themeFrom: String, themeTo: String}}
          */
         get: function () {
             var form = getForm(),
                 config = getConfig(),
                 storeId = 0,
                 stores,
-                theme;
+                theme,
+                date;
 
             if (form && form.kind === 'cms') {
                 stores = getAssignedStores(form);
@@ -157,11 +159,16 @@ define([
             } else {
                 storeId = getScopeStoreId();
             }
-            theme = form && form.theme ? parseInt(read(form.data, form.theme), 10) : 0;
+            theme = form && form.theme ? parseInt(read(form.data, form.theme), 10) || 0 : 0;
+            date = function (suffix) {
+                return theme ? read(form.data, form.theme + suffix) || '' : '';
+            };
 
             return {
                 storeId: storeId || config.defaultStoreId,
-                themeId: isNaN(theme) ? 0 : theme
+                themeId: theme,
+                themeFrom: date('_from'),
+                themeTo: date('_to')
             };
         }
     };

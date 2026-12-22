@@ -134,7 +134,11 @@ class Render implements HttpPostActionInterface, CsrfAwareActionInterface
         }
         $themeId = (int)($payload['theme_id'] ?? 0);
         if ($themeId > 0) {
-            $this->design->setDesignTheme($themeId);
+            try {
+                $this->design->setDesignTheme($themeId);
+            } catch (\LogicException $e) {
+                $themeId = 0; // the theme was deleted: the store view's theme, which is still set
+            }
         }
         if ($switched) {
             $this->applyLocale((int)$store->getId());
