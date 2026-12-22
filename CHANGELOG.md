@@ -109,6 +109,8 @@ working.
 - README sections "Compatibility", "Configuration", "Troubleshooting", "Tests" and "Security".
 
 ### Fixed
+- No previews ("The storefront did not return the previews") when those of one request were larger than about 1 MB, for
+  example ten product lists.
 - Saving a CMS Widget element with an empty required field below or above the visible part of the form seemed to do nothing:
   it scrolls to the first message.
 - README: the settings are under Stores > Configuration > **General** > Content Management > Page Builder CMS Widget,

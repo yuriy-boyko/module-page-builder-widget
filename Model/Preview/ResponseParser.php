@@ -20,12 +20,15 @@ class ResponseParser
      */
     public function parse(string $html, string $marker): array
     {
-        $pattern = '#<script type="application/json" id="mageos-pbw-preview-' . preg_quote($marker, '#')
-            . '">(.*?)</script>#s';
-        if (!preg_match($pattern, $html, $matches)) {
+        // no regular expression: previews longer than pcre.backtrack_limit (1 MB by default) would not be found
+        $openTag = '<script type="application/json" id="mageos-pbw-preview-' . $marker . '">';
+        $start = strpos($html, $openTag);
+        $end = $start === false ? false : strpos($html, '</script>', $start);
+        if ($start === false || $end === false) {
             throw new LocalizedException(__('The storefront did not return the previews.'));
         }
-        $items = json_decode($matches[1], true);
+        $start += strlen($openTag);
+        $items = json_decode(substr($html, $start, $end - $start), true);
         if (!is_array($items)) {
             throw new LocalizedException(__('The storefront did not return the previews.'));
         }

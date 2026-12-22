@@ -49,6 +49,19 @@ HTML;
     }
 
     /**
+     * The previews of a stage with many widgets are longer than pcre.backtrack_limit (1000000 by default)
+     */
+    public function testReadsPreviewsLongerThanTheBacktrackLimit(): void
+    {
+        $html = str_repeat('a', 3 * (int)ini_get('pcre.backtrack_limit'));
+        $page = str_replace('Hi', $html, self::PAGE);
+
+        $result = (new ResponseParser())->parse($page, 'abc');
+
+        $this->assertSame('<p>' . $html . '</p>', $result['items']['w1']['html']);
+    }
+
+    /**
      * Test rejects the previews of another batch
      */
     public function testRejectsThePreviewsOfAnotherBatch(): void
