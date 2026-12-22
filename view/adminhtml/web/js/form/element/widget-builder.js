@@ -23,12 +23,15 @@ define([
             selectedWidgetDescription: '',
             saveIsAvailable: false,
             errorMessage: null,
+            // the widget types or the options form are being loaded
+            isLoading: false,
             widgetHtmlForm: null,
             // code of the widget whose options form is loaded (or loading)
             formWidgetCode: null,
             // number of the current opening of the element: answers to an earlier opening are ignored
             openCount: 0
         },
+        loadingText: $t('The widget options are still loading. Wait a moment, then save again.'),
         errorText: $t('Sorry, there was an error getting requested content. Please contact the store owner.'),
 
         /**
@@ -37,7 +40,7 @@ define([
         initObservable: function () {
             this._super();
             this.observe('chooserOptions selectedWidgetCode selectedWidgetDescription saveIsAvailable errorMessage ' +
-                'widgetHtmlForm');
+                'widgetHtmlForm isLoading');
             this.selectedWidgetCode.subscribe(this.selectWidget, this);
 
             return this;
@@ -54,6 +57,8 @@ define([
             // nothing is built from it before this element's form is loaded
             this.formWidgetCode = null;
             this.widgetHtmlForm(null);
+            this.errorMessage(null);
+            this.isLoading(true);
             this.loadTypes().done(function (options) {
                 var code = type ? (_.findWhere(options, {type: type}) || {code: ''}).code : '';
 
@@ -67,6 +72,7 @@ define([
                 this.selectWidget(code);
             }.bind(this)).fail(function () {
                 if (openCount === this.openCount) {
+                    this.isLoading(false);
                     this.chooserOptions([{type: '', code: '', name: $t('-- Please Select --'), description: ''}]);
                     this.errorMessage(this.errorText);
                 }
@@ -103,6 +109,8 @@ define([
             // once per selected widget: the select binding selects the same widget again on re-render, which must not
             // reload the form and drop the edits made meanwhile
             if (!option || this.formWidgetCode === code) {
+                this.isLoading(!!option && this.widgetHtmlForm() === null);
+
                 return;
             }
             current = this.parseDirective(this.value());
@@ -118,9 +126,13 @@ define([
          */
         loadWidgetForm: function (code, widgetJson) {
             this.formWidgetCode = code;
+            // the form of the widget selected before is not the one of this widget
+            this.widgetHtmlForm(null);
+            this.isLoading(true);
             this.request('formUrlConfigPath', {widget: widgetJson})
                 .done(function (response) {
                     if (this.formWidgetCode === code) {
+                        this.isLoading(false);
                         this.errorMessage(null);
                         this.widgetHtmlForm(response);
                     }
@@ -128,6 +140,7 @@ define([
                 .fail(function () {
                     if (this.formWidgetCode === code) {
                         this.formWidgetCode = null;
+                        this.isLoading(false);
                         this.errorMessage(this.errorText);
                     }
                 }.bind(this));
@@ -150,6 +163,11 @@ define([
                 option = _.findWhere(this.chooserOptions(), {code: this.selectedWidgetCode()}),
                 params;
 
+            if (this.isLoading()) {
+                this.errorMessage(this.loadingText);
+
+                return $.Deferred().reject().promise();
+            }
             if (!this.saveIsAvailable() || !option || !$form.length || this.widgetHtmlForm() === null) {
                 return $.Deferred().resolve().promise();
             }

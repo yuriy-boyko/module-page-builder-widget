@@ -31,3 +31,5 @@
 "Hide element frames","Nascondi le cornici degli elementi"
 "Hides the frames the stage draws around rows and columns, to see the content as on the storefront.","Nasconde le cornici che lo stage disegna attorno a righe e colonne, per vedere il contenuto come sullo storefront."
 "CMS Widget previews are shown at the width of their element, without scaling.","Le anteprime dei CMS Widget sono mostrate alla larghezza del loro elemento, senza ridimensionamento."
+"Loading...","Caricamento..."
+"The widget options are still loading. Wait a moment, then save again.","Le opzioni del widget sono ancora in caricamento. Attendi un momento, poi salva di nuovo."

@@ -32,6 +32,13 @@
         <div data-bind="text: errorMessage"></div>
     </div>
 
+    <div class="widget-form-loader" role="status" data-bind="visible: isLoading">
+        <div class="spinner">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <span data-bind="i18n: 'Loading...'"></span>
+    </div>
+
     <div class="widget-form-content" data-bind="visible: saveIsAvailable">
         <form data-bind="html: widgetHtmlForm, attr: { id: 'widgetForm' + uid }"></form>
     </div>

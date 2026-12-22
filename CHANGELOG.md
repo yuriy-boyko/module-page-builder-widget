@@ -91,6 +91,8 @@ working.
   `stage:framesHiddenChangeAfter` for other modules.
   The button has its own light surface, so it is readable on the dark stage header of Magento/backend and on the light
   one of the Mage-OS admin theme.
+- A loader while the widget types and the options of a CMS Widget element are loaded, and in the editor's "Insert Widget"
+  dialog: they stayed empty. The widget can't be saved meanwhile.
 - The stage header wraps on narrower screens, so the template buttons do not cover the controls added to it.
 - Translations: `i18n/en_US.csv` and `i18n/it_IT.csv` (Italian) for the CMS Widget element, its previews, the
   settings and the ACL resource.
@@ -120,6 +122,8 @@ working.
   and the page's `lang`.
 - Previews were unstyled with "Use CSS critical path" (Stores > Configuration > Advanced > Developer): style sheets that
   a script switches on once they are loaded are switched on in the preview.
+- After selecting another widget type, the options of the type before stayed until the new ones were loaded, and saving meanwhile
+  built the new widget from them.
 - Saving a CMS Widget element with an empty required field below or above the visible part of the form seemed to do nothing:
   it scrolls to the first message.
 - README: the settings are under Stores > Configuration > **General** > Content Management > Page Builder CMS Widget,
