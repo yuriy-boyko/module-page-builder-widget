@@ -116,6 +116,8 @@ working.
   the products. Conditions are stored as Magento's "Insert Widget" stores them.
 - No previews ("The storefront did not return the previews") when those of one request were larger than about 1 MB, for
   example ten product lists.
+- Previews of a store view that shares its base URL with another one had that one's language: translations, theme files
+  and the page's `lang`.
 - Previews were unstyled with "Use CSS critical path" (Stores > Configuration > Advanced > Developer): style sheets that
   a script switches on once they are loaded are switched on in the preview.
 - Saving a CMS Widget element with an empty required field below or above the visible part of the form seemed to do nothing:

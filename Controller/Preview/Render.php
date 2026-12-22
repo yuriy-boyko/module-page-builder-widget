@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace MageOS\PageBuilderWidget\Controller\Preview;
 
 use Magento\Framework\App\Action\HttpPostActionInterface;
+use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\CsrfAwareActionInterface;
 use Magento\Framework\App\Request\Http as HttpRequest;
 use Magento\Framework\App\Request\InvalidRequestException;
@@ -11,8 +12,11 @@ use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Controller\Result\RawFactory;
 use Magento\Framework\Controller\ResultInterface;
 use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\Locale\ResolverInterface;
+use Magento\Framework\TranslateInterface;
 use Magento\Framework\View\DesignInterface;
 use Magento\Framework\View\Result\PageFactory;
+use Magento\Store\Model\ScopeInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use MageOS\PageBuilderWidget\Model\Preview\Batch;
 use MageOS\PageBuilderWidget\Model\Preview\DirectiveValidator;
@@ -36,6 +40,9 @@ class Render implements HttpPostActionInterface, CsrfAwareActionInterface
      * @param Batch $batch
      * @param StoreManagerInterface $storeManager
      * @param DesignInterface $design
+     * @param ScopeConfigInterface $scopeConfig
+     * @param ResolverInterface $localeResolver
+     * @param TranslateInterface $translate
      */
     public function __construct(
         private readonly HttpRequest $request,
@@ -45,7 +52,10 @@ class Render implements HttpPostActionInterface, CsrfAwareActionInterface
         private readonly DirectiveValidator $validator,
         private readonly Batch $batch,
         private readonly StoreManagerInterface $storeManager,
-        private readonly DesignInterface $design
+        private readonly DesignInterface $design,
+        private readonly ScopeConfigInterface $scopeConfig,
+        private readonly ResolverInterface $localeResolver,
+        private readonly TranslateInterface $translate
     ) {
     }
 
@@ -104,7 +114,7 @@ class Render implements HttpPostActionInterface, CsrfAwareActionInterface
      * Apply store and theme
      *
      * The batch is sent to the store's own URL, so the store is normally already the right one; a different one
-     * (a store resolved by other rules, an internal URL) is switched to.
+     * (store views that share a URL, an internal URL) is switched to, with its theme and language.
      *
      * @param array<string,mixed> $payload
      * @throws LocalizedException
@@ -117,7 +127,8 @@ class Render implements HttpPostActionInterface, CsrfAwareActionInterface
         } catch (\Exception $e) {
             throw new LocalizedException(__('Invalid request.'));
         }
-        if ((int)$this->storeManager->getStore()->getId() !== (int)$store->getId()) {
+        $switched = (int)$this->storeManager->getStore()->getId() !== (int)$store->getId();
+        if ($switched) {
             $this->storeManager->setCurrentStore($store->getId());
             $this->design->setDefaultDesignTheme();
         }
@@ -125,6 +136,29 @@ class Render implements HttpPostActionInterface, CsrfAwareActionInterface
         if ($themeId > 0) {
             $this->design->setDesignTheme($themeId);
         }
+        if ($switched) {
+            $this->applyLocale((int)$store->getId());
+        }
+    }
+
+    /**
+     * Apply the language of the store view after a switch to it
+     *
+     * Magento read the locale and the translations for the store the request came in with. Called after the theme is
+     * set, which has translations too.
+     *
+     * @param int $storeId
+     */
+    private function applyLocale(int $storeId): void
+    {
+        $locale = (string)$this->scopeConfig->getValue(
+            $this->localeResolver->getDefaultLocalePath(),
+            ScopeInterface::SCOPE_STORE,
+            $storeId
+        );
+        $this->localeResolver->setLocale($locale);
+        $this->translate->setLocale($locale);
+        $this->translate->loadData();
     }
 
     /**

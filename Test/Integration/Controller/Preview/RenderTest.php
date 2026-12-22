@@ -10,6 +10,10 @@ use Magento\Cms\Api\Data\BlockInterface;
 use Magento\Cms\Test\Fixture\Block as BlockFixture;
 use Magento\Framework\App\Request\Http as HttpRequest;
 use Magento\Framework\App\Response\Http as HttpResponse;
+use Magento\Framework\Locale\ResolverInterface;
+use Magento\Store\Api\Data\StoreInterface;
+use Magento\Store\Test\Fixture\Store as StoreFixture;
+use Magento\TestFramework\Fixture\Config as ConfigFixture;
 use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\Fixture\DataFixtureStorageManager;
 use Magento\TestFramework\TestCase\AbstractController;
@@ -40,6 +44,26 @@ class RenderTest extends AbstractController
         );
         $this->assertStringContainsString('Preview of the fixture block', $preview['items']['w1']['html']);
         $this->assertFalse($preview['items']['w1']['error']);
+    }
+
+    /**
+     * Test a store view that shares its URL with the default one is rendered in its own language
+     */
+    #[
+        DataFixture(StoreFixture::class, ['code' => 'pbw_italian'], 'store'),
+        ConfigFixture('general/locale/code', 'it_IT', 'store', 'pbw_italian'),
+        DataFixture(BlockFixture::class, ['content' => '<p>Preview of the fixture block</p>'], 'block')
+    ]
+    public function testASwitchedStoreViewIsRenderedInItsLanguage(): void
+    {
+        $store = DataFixtureStorageManager::getStorage()->get('store');
+        $this->assertInstanceOf(StoreInterface::class, $store);
+        $body = $this->body($this->blockDirective(), (int)$store->getId());
+        $this->post($body, $this->signer()->sign($body));
+
+        $this->assertSame(200, $this->httpResponse()->getHttpResponseCode());
+        $this->assertSame('it_IT', $this->get(ResolverInterface::class)->getLocale());
+        $this->assertStringContainsString('/it_IT/', (string)$this->httpResponse()->getBody());
     }
 
     /**
@@ -95,10 +119,11 @@ class RenderTest extends AbstractController
      * A preview batch as the admin creates it
      *
      * @param string $directive
+     * @param int $storeId
      */
-    private function body(string $directive): string
+    private function body(string $directive, int $storeId = 1): string
     {
-        return $this->signer()->createBody(['store_id' => 1, 'theme_id' => 0, 'items' => ['w1' => $directive]]);
+        return $this->signer()->createBody(['store_id' => $storeId, 'theme_id' => 0, 'items' => ['w1' => $directive]]);
     }
 
     /**
