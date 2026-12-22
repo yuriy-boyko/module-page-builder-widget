@@ -130,6 +130,10 @@ define([
             this.widgetHtmlForm(null);
             this.isLoading(true);
             this.request('formUrlConfigPath', {widget: widgetJson})
+                .then(function (response) {
+                    // the form is HTML; Magento answers an error or an expired session with JSON and HTTP 200
+                    return _.isString(response) ? response : $.Deferred().reject(response).promise();
+                })
                 .done(function (response) {
                     if (this.formWidgetCode === code) {
                         this.isLoading(false);
@@ -137,11 +141,11 @@ define([
                         this.widgetHtmlForm(response);
                     }
                 }.bind(this))
-                .fail(function () {
+                .fail(function (response) {
                     if (this.formWidgetCode === code) {
                         this.formWidgetCode = null;
                         this.isLoading(false);
-                        this.errorMessage(this.errorText);
+                        this.errorMessage(response && response.error === true && response.message || this.errorText);
                     }
                 }.bind(this));
         },
@@ -168,8 +172,14 @@ define([
 
                 return $.Deferred().reject().promise();
             }
-            if (!this.saveIsAvailable() || !option || !$form.length || this.widgetHtmlForm() === null) {
+            if (!this.saveIsAvailable() || !option || !$form.length) {
                 return $.Deferred().resolve().promise();
+            }
+            if (this.widgetHtmlForm() === null) {
+                // its options form could not be loaded: saving would keep the widget selected before. Try again.
+                this.selectWidget(option.code);
+
+                return $.Deferred().reject().promise();
             }
             if (!this.validateForm($form)) {
                 return $.Deferred().reject().promise();
@@ -265,14 +275,16 @@ define([
          * @returns {String}
          */
         decodeDirectiveValue: function (value) {
-            if (value.indexOf('%') === -1) {
-                return value;
+            if (value.indexOf('%') !== -1) {
+                try {
+                    value = decodeURIComponent(value);
+                } catch (e) {
+                    // not url-encoded: the value as it is
+                }
             }
-            try {
-                return decodeURIComponent(value);
-            } catch (e) {
-                return value;
-            }
+
+            // as Plugin\EncodeWidgetDirectiveValues writes a backslash and a "$" at the start
+            return value.replace(/\\\\/g, '\\').replace(/^&#36;/, '$');
         },
 
         /**

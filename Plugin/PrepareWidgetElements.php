@@ -10,7 +10,8 @@ namespace MageOS\PageBuilderWidget\Plugin;
  * - Removes the `content_settings` attribute (the admin preview of 1.x).
  * - Restores the widget directive as Magento built it: the element stores the directive as the text of its div, so
  *   Page Builder HTML-encodes it once more (`&` becomes `&amp;`), and the CMS filter would pass that extra layer to the
- *   widget (`Tom &amp; Jerry` printed for "Tom & Jerry").
+ *   widget (`Tom &amp; Jerry` printed for "Tom & Jerry"). Any other text stays encoded: as HTML it would reach the page
+ *   without the check Magento does on saved content.
  */
 class PrepareWidgetElements
 {
@@ -70,25 +71,28 @@ class PrepareWidgetElements
             return $content;
         }
 
-        $content = (string)preg_replace_callback(
+        // a failed regular expression gives null: the content stays as it is
+        $content = preg_replace_callback(
             '/<div[^>]*data-content-type="widget"[^>]*>/i',
-            static fn(array $matches): string => (string)preg_replace(
+            static fn(array $matches): string => preg_replace(
                 '/\s*content_settings="[^"]*"/i',
                 '',
                 $matches[0]
-            ),
+            ) ?? $matches[0],
             $content
-        );
+        ) ?? $content;
 
-        return (string)preg_replace_callback(
+        return preg_replace_callback(
             self::WIDGET_ELEMENT_REGEX,
             fn(array $matches): string => $matches[1] . $this->decodeTextNode($matches[2]) . $matches[3],
             $content
-        );
+        ) ?? $content;
     }
 
     /**
-     * Reverses the HTML serialization of a text node (`&amp;`, `&lt;`, `&gt;`, `&quot;`, `&nbsp;`), once.
+     * Reverses the HTML serialization of a widget directive
+     *
+     * `&amp;`, `&lt;`, `&gt;`, `&quot;` and `&nbsp;`, once. Any other text is returned as it is.
      *
      * @param string $text
      */
@@ -98,6 +102,20 @@ class PrepareWidgetElements
             return $text;
         }
 
-        return str_replace('&nbsp;', "\u{a0}", htmlspecialchars_decode($text, ENT_QUOTES | ENT_HTML5));
+        $decoded = str_replace('&nbsp;', "\u{a0}", htmlspecialchars_decode($text, ENT_QUOTES | ENT_HTML5));
+
+        return $this->isWidgetDirective($decoded) ? $decoded : $text;
+    }
+
+    /**
+     * Whether the text is one widget directive and nothing else: the first `}}` ends it
+     *
+     * @param string $text
+     */
+    private function isWidgetDirective(string $text): bool
+    {
+        $text = trim($text);
+
+        return preg_match('/^\{\{widget\s/', $text) === 1 && strpos($text, '}}') === strlen($text) - 2;
     }
 }

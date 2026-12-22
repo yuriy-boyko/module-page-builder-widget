@@ -122,6 +122,15 @@ working.
   and the page's `lang`.
 - Previews were unstyled with "Use CSS critical path" (Stores > Configuration > Advanced > Developer): style sheets that
   a script switches on once they are loaded are switched on in the preview.
+- HTML-encoded text in a CMS Widget element that is not a widget directive was output as HTML on the storefront, without
+  the check Magento does on saved content. It stays encoded now.
+- Widget values that start with `$` (`$100 off`) reached the widget empty, and a backslash at the end of a value damaged
+  the parameters after it ("Insert Widget" and the CMS Widget element).
+- A module that changed one entry of a nested array in another widget's preview `arguments` broke the configuration of
+  all widgets ("More than one node matching the query").
+- When the options of a newly selected widget type could not be loaded, saving kept the widget selected before without a
+  word. The element can't be saved then, and "Save" loads the options again. An error Magento answers instead of the
+  options is shown.
 - After selecting another widget type, the options of the type before stayed until the new ones were loaded, and saving meanwhile
   built the new widget from them.
 - Saving a CMS Widget element with an empty required field below or above the visible part of the form seemed to do nothing:

@@ -21,15 +21,16 @@ define(['mage/translate'], function ($t) {
         // Page Builder's escaping of an encoded quote while the content is edited
         value = value.replace(/\\+"/g, '&quot;');
 
-        if (value.indexOf('%') === -1) {
-            return value;
+        if (value.indexOf('%') !== -1) {
+            try {
+                value = decodeURIComponent(value);
+            } catch (e) {
+                // not url-encoded: the value as it is
+            }
         }
 
-        try {
-            return decodeURIComponent(value);
-        } catch (e) {
-            return value;
-        }
+        // as the plugin writes a backslash and a "$" at the start
+        return value.replace(/\\\\/g, '\\').replace(/^&#36;/, '$');
     }
 
     /**

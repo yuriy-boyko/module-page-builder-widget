@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace MageOS\PageBuilderWidget\Test\Unit\Plugin;
 
 use MageOS\PageBuilderWidget\Plugin\PrepareWidgetElements;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class PrepareWidgetElementsTest extends TestCase
@@ -44,6 +45,53 @@ class PrepareWidgetElementsTest extends TestCase
         $this->assertSame($content, $this->clean($content));
         $this->assertNull($this->clean(null));
         $this->assertSame('', $this->clean(''));
+    }
+
+    /**
+     * Texts that are not one widget directive
+     *
+     * @return array<string, array{string}>
+     */
+    public static function otherTextProvider(): array
+    {
+        $html = '&lt;img src=x onerror=alert(1)&gt;';
+
+        return [
+            'html' => [$html],
+            'html after a directive' => ['{{widget type="X"}}' . $html],
+            'html before a directive' => [$html . '{{widget type="X"}}'],
+            'html between directives' => ['{{widget type="X"}}' . $html . '{{widget type="X"}}'],
+            'html after an end inside a value' => ['{{widget type="X" title="}}' . $html . '"}}'],
+            'another directive' => ['{{block class="X" title="' . $html . '"}}'],
+        ];
+    }
+
+    /**
+     * Test text that is not one widget directive stays encoded
+     *
+     * @param string $text
+     * @dataProvider otherTextProvider
+     */
+    #[DataProvider('otherTextProvider')]
+    public function testOtherTextInAWidgetElementStaysEncoded(string $text): void
+    {
+        $content = '<div data-content-type="widget">' . $text . '</div>';
+
+        $this->assertSame($content, $this->clean($content));
+    }
+
+    /**
+     * Test large directives, and values with a single brace, are restored
+     */
+    public function testLargeDirectivesAndValuesWithABraceAreRestored(): void
+    {
+        $long = str_repeat('a &amp;amp; b ', 20000);
+        $element = static fn(string $text): string => '<div data-content-type="widget">' . $text . '</div>';
+
+        $this->assertSame(
+            $element("\n" . '{{widget type="X" a="{b}" title="' . str_replace('&amp;amp;', '&amp;', $long) . '"}} '),
+            $this->clean($element("\n" . '{{widget type="X" a="{b}" title="' . $long . '"}} '))
+        );
     }
 
     /**

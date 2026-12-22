@@ -7,6 +7,8 @@ use DOMDocument;
 use DOMElement;
 use DOMNodeList;
 use DOMXPath;
+use Magento\Framework\Config\Dom;
+use Magento\Framework\Config\ValidationStateInterface;
 use MageOS\PageBuilderWidget\Plugin\Model\Config\RemoveLegacyPreviewNodes;
 use PHPUnit\Framework\TestCase;
 
@@ -44,6 +46,62 @@ class DiConfigTest extends TestCase
      */
     public function testPreviewOptionsMergeByItemName(): void
     {
+        $ids = $this->idAttributes();
+
+        $this->assertSame('name', $ids['/widgets/widget/parameters/parameter/block/data(/item)+'] ?? null);
+        // Magento's own ids stay (the argument replaces the reader's defaults)
+        $this->assertSame('id', $ids['/widgets/widget'] ?? null);
+        $this->assertSame('name', $ids['/widgets/widget/parameters/parameter'] ?? null);
+        $this->assertSame('name', $ids['/widgets/widget/containers/container/template'] ?? null);
+    }
+
+    /**
+     * A second widget.xml changes one entry of an array in the preview arguments, at any depth
+     */
+    public function testNestedPreviewArgumentsMergeByItemName(): void
+    {
+        $validationState = $this->createStub(ValidationStateInterface::class);
+        $config = new Dom($this->widgetXml('a', 'b', 'c'), $validationState, $this->idAttributes());
+
+        $config->merge($this->widgetXml('a', 'changed', null));
+
+        $xpath = new DOMXPath($config->getDom());
+        $values = [];
+        foreach (['first', 'second', 'deep'] as $name) {
+            $nodes = $xpath->query('//item[@name="' . $name . '"]');
+            $this->assertNotFalse($nodes);
+            $this->assertSame(1, $nodes->length, $name);
+            $item = $nodes->item(0);
+            $this->assertInstanceOf(DOMElement::class, $item);
+            $values[] = $item->textContent;
+        }
+        $this->assertSame(['a', 'changed', 'c'], $values);
+    }
+
+    /**
+     * A widget.xml with nested preview arguments
+     *
+     * @param string $first
+     * @param string $second
+     * @param string|null $deep
+     */
+    private function widgetXml(string $first, string $second, ?string $deep): string
+    {
+        $deepItem = $deep === null ? '' : '<item name="deep">' . $deep . '</item><item name="other">x</item>';
+
+        return '<widgets><widget id="w"><parameters><parameter name="pagebuilder_preview"><block><data>'
+            . '<item name="arguments"><item name="options"><item name="first">' . $first . '</item>'
+            . '<item name="second">' . $second . '</item><item name="more">' . $deepItem . '</item></item></item>'
+            . '</data></block></parameter></parameters></widget></widgets>';
+    }
+
+    /**
+     * The attributes that identify the nodes of widget.xml when files are merged
+     *
+     * @return array<string, string>
+     */
+    private function idAttributes(): array
+    {
         $ids = [];
         foreach ($this->query(
             '//type[@name="Magento\Widget\Model\Config\Reader"]/arguments/argument[@name="idAttributes"]/item'
@@ -52,12 +110,7 @@ class DiConfigTest extends TestCase
             $ids[$item->getAttribute('name')] = trim($item->textContent);
         }
 
-        $this->assertSame('name', $ids['/widgets/widget/parameters/parameter/block/data/item'] ?? null);
-        $this->assertSame('name', $ids['/widgets/widget/parameters/parameter/block/data/item/item'] ?? null);
-        // Magento's own ids stay (the argument replaces the reader's defaults)
-        $this->assertSame('id', $ids['/widgets/widget'] ?? null);
-        $this->assertSame('name', $ids['/widgets/widget/parameters/parameter'] ?? null);
-        $this->assertSame('name', $ids['/widgets/widget/containers/container/template'] ?? null);
+        return $ids;
     }
 
     /**

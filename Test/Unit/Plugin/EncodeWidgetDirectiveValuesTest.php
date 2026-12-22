@@ -5,6 +5,7 @@ namespace MageOS\PageBuilderWidget\Test\Unit\Plugin;
 
 use MageOS\PageBuilderWidget\Plugin\EncodeWidgetDirectiveValues;
 use Magento\Framework\Escaper;
+use Magento\Framework\Filter\Template\Tokenizer\Parameter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -59,6 +60,41 @@ class EncodeWidgetDirectiveValuesTest extends TestCase
 
         $this->assertDoesNotMatchRegularExpression('/[{}"\s<>&\'%](?![0-9A-F]{2})/', $encoded);
         $this->assertSame($received, rawurldecode($encoded));
+    }
+
+    /**
+     * Values provider: as entered, as the widget receives them
+     *
+     * @return array<string, array{string, string}>
+     */
+    public static function parserProvider(): array
+    {
+        return [
+            'dollar at the start' => ['$100 off', '&#36;100 off'],
+            'dollar later' => ['From $100', 'From $100'],
+            'dollar and braces' => ['$5 {x}', '&#36;5 {x}'],
+            'backslash at the end' => ['C:\\dir\\', 'C:\\dir\\'],
+            'two backslashes' => ['a\\\\b', 'a\\\\b'],
+            'backslash before a quote' => ['a\\"b', 'a\\&quot;b'],
+            'percent' => ['50% off', '50% off'],
+        ];
+    }
+
+    /**
+     * Test Magento's directive parser gives the widget the entered value, and the parameter after it
+     *
+     * @param string $value
+     * @param string $received
+     * @dataProvider parserProvider
+     */
+    #[DataProvider('parserProvider')]
+    public function testTheParserReadsTheValueAsEntered(string $value, string $received): void
+    {
+        $encoded = $this->encode(['v' => $value])['v'];
+        $tokenizer = new Parameter();
+        $tokenizer->setString(' v="' . $encoded . '" next="x"');
+
+        $this->assertSame(['v' => $received, 'next' => 'x'], $tokenizer->tokenize());
     }
 
     /**

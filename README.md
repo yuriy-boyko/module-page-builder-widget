@@ -166,7 +166,7 @@ value and fails ("Cannot access offset of type string on string" or "Only 'data'
 
 All options are optional. The block, template and assets are only used in the stage, never on the storefront. The
 parameter never shows in a widget form and is never written to a directive or a widget instance. Another module can
-add or change a single option in its own `widget.xml` (items are merged by name).
+add or change a single option in its own `widget.xml` (items are merged by name, also those of nested arrays).
 
 A module whose widget.xml declares preview options must depend on this module (`composer.json` and the `<sequence>`
 of `etc/module.xml`): the parameter's block class is this module's.

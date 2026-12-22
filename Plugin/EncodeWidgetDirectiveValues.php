@@ -14,10 +14,13 @@ use Magento\Widget\Model\Widget;
  * only when it contains `{` or `}`, and without HTML-escaping it first, so:
  * - a `%` sequence in any other value is decoded (`100%25` becomes `100%`, a link loses its `%20`);
  * - a `"` in a value with braces ends the value once decoded, and the rest of the directive is lost;
+ * - a value that starts with `$` is read as a template variable (`$100 off` becomes empty);
+ * - a `\` before the closing quote takes the quote into the value, and `\\` becomes `\`;
  * - a plugin that replaces getWidgetDeclaration() may change values with a line break (Hyvä Widgets: `"` becomes `'`,
  *   braces are not encoded and `}}` ends the directive).
  *
- * Values with braces, `%` or a line break are HTML-escaped the way Magento escapes every other value, then url-encoded.
+ * Such values are HTML-escaped the way Magento escapes every other value, then url-encoded. The parser looks at `$` and
+ * `\` after decoding: a `$` at the start is written as the entity `&#36;` and each `\` twice.
  * Magento leaves the encoded value as it is, and the widget receives what it receives for any other value. Used by
  * "Insert Widget" in the editors and by the CMS Widget element.
  *
@@ -64,13 +67,27 @@ class EncodeWidgetDirectiveValues
     public function encode(array $params): array
     {
         foreach ($params as $name => $value) {
-            if ($name === 'conditions' || !is_string($value) || strpbrk($value, "{}%\r\n") === false) {
+            if ($name === 'conditions' || !is_string($value) || !$this->isChangedByParser($value)) {
                 continue;
             }
             // as Magento escapes the other values (no double encoding of existing entities)
-            $params[$name] = rawurlencode($this->escaper->escapeHtmlAttr($value, false));
+            $escaped = str_replace('\\', '\\\\', $this->escaper->escapeHtmlAttr($value, false));
+            if (str_starts_with($escaped, '$')) {
+                $escaped = '&#36;' . substr($escaped, 1);
+            }
+            $params[$name] = rawurlencode($escaped);
         }
 
         return $params;
+    }
+
+    /**
+     * Whether the directive parser would change the value
+     *
+     * @param string $value
+     */
+    private function isChangedByParser(string $value): bool
+    {
+        return str_starts_with($value, '$') || strpbrk($value, "{}%\\\r\n") !== false;
     }
 }
