@@ -28,6 +28,7 @@ define([
         this.loading = ko.observable(false);
         this.messages = {
             NOT_SELECTED: $t('Widget preview not available'),
+            ERROR: $t('This widget could not be rendered because of an error.'),
             NO_PREVIEW: $t('This widget shows no content for the previewed store view.'),
             EMPTY_PREVIEW: $t('This widget shows its content with JavaScript only, which does not run in the preview.')
         };
@@ -140,7 +141,7 @@ define([
                 return;
             }
             if (data.item.error) {
-                self.showPlaceholder(self.messages.NOT_SELECTED);
+                self.showPlaceholder(self.messages.ERROR);
 
                 return;
             }

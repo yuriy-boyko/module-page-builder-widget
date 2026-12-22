@@ -7,6 +7,7 @@
 "Preview widgets as","Anteprima dei widget come"
 "Only changes how CMS Widget previews look (theme, language, currency). It does not change which store view you are editing or what is saved.","Cambia solo l'aspetto delle anteprime dei widget CMS (tema, lingua, valuta). Non cambia la vista negozio che stai modificando né ciò che viene salvato."
 "Widget preview not available","Anteprima del widget non disponibile"
+"This widget could not be rendered because of an error.","Impossibile visualizzare questo widget a causa di un errore."
 "This widget shows no content for the previewed store view.","Questo widget non mostra alcun contenuto per la vista negozio in anteprima."
 "This widget shows its content with JavaScript only, which does not run in the preview.","Questo widget mostra il suo contenuto solo con JavaScript, che non viene eseguito nell'anteprima."
 "The preview could not be loaded.","Impossibile caricare l'anteprima."

@@ -67,6 +67,29 @@ class RenderTest extends AbstractController
     }
 
     /**
+     * Test a widget that fails is reported as an error, and the widgets after it are rendered
+     */
+    #[DataFixture(BlockFixture::class, ['content' => '<p>Preview of the fixture block</p>'], 'block')]
+    public function testAFailingWidgetIsReportedAsAnError(): void
+    {
+        $directive = $this->blockDirective();
+        $body = $this->signer()->createBody(['store_id' => 1, 'theme_id' => 0, 'items' => [
+            'broken' => str_replace('default.phtml', 'missing.phtml', $directive),
+            'good' => $directive,
+        ]]);
+        $this->post($body, $this->signer()->sign($body));
+
+        $items = $this->get(ResponseParser::class)->parse(
+            (string)$this->httpResponse()->getBody(),
+            (string)json_decode($body, true)['nonce']
+        )['items'];
+        $this->assertTrue($items['broken']['error']);
+        $this->assertSame('', $items['broken']['html']);
+        $this->assertFalse($items['good']['error']);
+        $this->assertStringContainsString('Preview of the fixture block', $items['good']['html']);
+    }
+
+    /**
      * Test a custom theme that was deleted is replaced by the theme of the store view
      */
     #[DataFixture(BlockFixture::class, ['content' => '<p>Preview of the fixture block</p>'], 'block')]

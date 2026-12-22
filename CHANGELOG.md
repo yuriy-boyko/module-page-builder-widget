@@ -122,6 +122,8 @@ working.
   and the page's `lang`.
 - Previews were unstyled with "Use CSS critical path" (Stores > Configuration > Advanced > Developer): style sheets that
   a script switches on once they are loaded are switched on in the preview.
+- A widget that fails while its preview is rendered showed Magento's error text as if it were its content. The stage says
+  now that the widget could not be rendered, and the log has the error and the directive.
 - The previews used the custom theme of a page, product or category also outside its "from" and "to" dates, and a custom
   theme that was deleted gave no previews at all (HTTP 500): the store view's theme is used then.
 - HTML-encoded text in a CMS Widget element that is not a widget directive was output as HTML on the storefront, without

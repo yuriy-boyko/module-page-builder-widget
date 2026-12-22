@@ -52,18 +52,22 @@ class Items extends Template
         $filter->setStoreId((int)$this->_storeManager->getStore()->getId());
         $items = [];
         foreach ($this->batch->getDirectives() as $id => $directive) {
-            $filter->resetPreviewAssets();
+            $filter->resetPreview();
             try {
                 $html = (string)$filter->filter($directive);
-                $error = false;
+                $error = $filter->getPreviewError();
             } catch (\Throwable $e) {
-                $this->logger->warning(
-                    'MageOS_PageBuilderWidget: unable to render the preview of ' . $directive . ': ' . $e->getMessage()
+                $error = $e;
+            }
+            if ($error !== null) {
+                $this->logger->error(
+                    'MageOS_PageBuilderWidget: unable to render the preview of ' . $directive . ': '
+                    . $error->getMessage(),
+                    ['exception' => $error]
                 );
                 $html = '';
-                $error = true;
             }
-            $items[$id] = ['html' => $html, 'error' => $error] + $filter->getPreviewAssets();
+            $items[$id] = ['html' => $html, 'error' => $error !== null] + $filter->getPreviewAssets();
         }
 
         return $items;

@@ -28,11 +28,15 @@ class WidgetFilter extends Filter
     /** @var list<string> */
     private array $previewJs = [];
 
+    /** @var \Throwable|null */
+    private ?\Throwable $previewError = null;
+
     /**
-     * Forgets the assets collected for the previous widget
+     * Forgets the assets and the error of the previous widget
      */
-    public function resetPreviewAssets(): void
+    public function resetPreview(): void
     {
+        $this->previewError = null;
         $this->previewCss = [];
         $this->previewJs = [];
     }
@@ -51,9 +55,40 @@ class WidgetFilter extends Filter
     }
 
     /**
-     * @inheritdoc
+     * The error that kept the widget from being rendered since the last reset
+     */
+    public function getPreviewError(): ?\Throwable
+    {
+        return $this->previewError;
+    }
+
+    /**
+     * Generate widget
+     *
+     * An error is kept for getPreviewError(). Magento's filter would put its message in place of the widget, and would
+     * take the next widgets for nested ones (its depth counter is not set back).
+     *
+     * @param string[] $construction
+     * @return string
      */
     public function generateWidget($construction)
+    {
+        try {
+            return $this->renderWidget($construction);
+        } catch (\Throwable $e) {
+            $this->previewError = $e;
+
+            return '';
+        }
+    }
+
+    /**
+     * The widget with its preview options applied
+     *
+     * @param string[] $construction
+     * @return string
+     */
+    private function renderWidget(array $construction)
     {
         $params = $this->getParameters($construction[2]);
         $type = is_string($params['type'] ?? null) ? $params['type'] : '';
