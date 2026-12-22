@@ -145,7 +145,7 @@ define([
                 return;
             }
             if (data.item.error) {
-                self.showPlaceholder(self.messages.ERROR);
+                self.showPlaceholder(data.item.message || self.messages.ERROR);
 
                 return;
             }

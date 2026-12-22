@@ -10,6 +10,7 @@
 "Widget preview not available","Anteprima del widget non disponibile"
 "Reload widget previews","Ricarica le anteprime dei widget"
 "Shows changes made since to the blocks, products or images of the widgets.","Mostra le modifiche fatte nel frattempo a blocchi, prodotti o immagini dei widget."
+"This widget is too long to preview, or its code is not valid.","Questo widget è troppo lungo per l'anteprima, oppure il suo codice non è valido."
 "This widget could not be rendered because of an error.","Impossibile visualizzare questo widget a causa di un errore."
 "This widget shows no content for the previewed store view.","Questo widget non mostra alcun contenuto per la vista negozio in anteprima."
 "This widget shows its content with JavaScript only, which does not run in the preview.","Questo widget mostra il suo contenuto solo con JavaScript, che non viene eseguito nell'anteprima."

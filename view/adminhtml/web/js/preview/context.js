@@ -6,7 +6,8 @@
  * - Products and categories: the store view of the admin scope switcher (the default store view for "All Store
  *   Views").
  * - Theme: the custom theme of the page, product or category being edited, otherwise the store view's theme. The
- *   server checks its dates.
+ *   server checks its dates. A category with "Use Parent Category Settings" has no theme of its own: the store view's
+ *   theme is used, also when the parent has a custom theme.
  *
  * The selected store view only changes how previews look; it never changes which values are edited or saved.
  */
@@ -22,7 +23,8 @@ define([
             {kind: 'cms', provider: 'cms_page_form.page_form_data_source', theme: 'custom_theme'},
             {kind: 'cms', provider: 'cms_block_form.block_form_data_source', theme: null},
             {kind: 'catalog', provider: 'product_form.product_form_data_source', theme: 'product.custom_design'},
-            {kind: 'catalog', provider: 'category_form.category_form_data_source', theme: 'custom_design'}
+            {kind: 'catalog', provider: 'category_form.category_form_data_source', theme: 'custom_design',
+                parentTheme: 'custom_use_parent_settings'}
         ],
         selectedStoreId = ko.observable(null),
         options = ko.observable([]),
@@ -54,7 +56,7 @@ define([
         }
         provider = registry.get(form.provider);
 
-        return {kind: form.kind, data: provider.data, theme: form.theme};
+        return {kind: form.kind, data: provider.data, theme: form.theme, parentTheme: form.parentTheme};
     }
 
     /**
@@ -159,7 +161,9 @@ define([
             } else {
                 storeId = getScopeStoreId();
             }
-            theme = form && form.theme ? parseInt(read(form.data, form.theme), 10) || 0 : 0;
+            // the checkbox gives "0" or "1"
+            theme = form && form.theme && !(form.parentTheme && parseInt(read(form.data, form.parentTheme), 10)) ?
+                parseInt(read(form.data, form.theme), 10) || 0 : 0;
             date = function (suffix) {
                 return theme ? read(form.data, form.theme + suffix) || '' : '';
             };

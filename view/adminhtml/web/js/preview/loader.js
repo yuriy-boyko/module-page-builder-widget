@@ -14,6 +14,8 @@ define([
     'use strict';
 
     var MAX_BATCH = 50,
+        // characters of the directives in one request, so many long ones stay below the server's limits
+        MAX_SIZE = 1000000,
         // requests for the parts of a failed batch: enough to find one widget in 50 (two for each time it is halved)
         MAX_RETRIES = 12,
         cache = {},
@@ -113,13 +115,38 @@ define([
     }
 
     /**
+     * The ids of a queue in batches of MAX_BATCH widgets and MAX_SIZE characters (a longer widget is alone)
+     *
+     * @param {Object} items directives by id
+     * @returns {Array}
+     */
+    function getBatches(items) {
+        var batches = [],
+            size = 0;
+
+        _.each(items, function (directive, id) {
+            var batch = _.last(batches);
+
+            size += directive.length;
+            if (!batch || batch.length === MAX_BATCH || size > MAX_SIZE) {
+                batches.push([id]);
+                size = directive.length;
+            } else {
+                batch.push(id);
+            }
+        });
+
+        return batches;
+    }
+
+    /**
      * @param {String} queueKey
      */
     function flush(queueKey) {
         var queue = queues[queueKey];
 
         delete queues[queueKey];
-        _.each(_.chunk(_.keys(queue.items), MAX_BATCH), function (ids) {
+        _.each(getBatches(queue.items), function (ids) {
             send(queue, ids, {count: 0, parts: [], message: ''});
         });
     }

@@ -8,9 +8,11 @@ use MageOS\PageBuilderWidget\Model\Preview\RequestSigner;
 use MageOS\PageBuilderWidget\Model\Preview\ResponseParser;
 use Magento\Cms\Api\Data\BlockInterface;
 use Magento\Cms\Test\Fixture\Block as BlockFixture;
+use Magento\Framework\App\Cache\StateInterface as CacheState;
 use Magento\Framework\App\Request\Http as HttpRequest;
 use Magento\Framework\App\Response\Http as HttpResponse;
 use Magento\Framework\Locale\ResolverInterface;
+use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Test\Fixture\Store as StoreFixture;
 use Magento\TestFramework\Fixture\Config as ConfigFixture;
@@ -68,6 +70,28 @@ class RenderTest extends AbstractController
         $this->assertSame(200, $this->httpResponse()->getHttpResponseCode());
         $this->assertSame('it_IT', $this->get(ResolverInterface::class)->getLocale());
         $this->assertStringContainsString('/it_IT/', (string)$this->httpResponse()->getBody());
+    }
+
+    /**
+     * Test the preview doesn't share the block cache with the storefront; a refused request doesn't switch it off
+     */
+    #[DataFixture(BlockFixture::class, ['content' => '<p>Preview of the fixture block</p>'], 'block')]
+    public function testThePreviewDoesNotUseTheBlockCache(): void
+    {
+        $cacheState = $this->get(CacheState::class);
+        $before = $cacheState->isEnabled(AbstractBlock::CACHE_GROUP);
+        $cacheState->setEnabled(AbstractBlock::CACHE_GROUP, true);
+        try {
+            $body = $this->body($this->blockDirective());
+            $this->post($body, '');
+            $this->assertTrue($cacheState->isEnabled(AbstractBlock::CACHE_GROUP));
+
+            $this->getRequest()->setDispatched(false);
+            $this->post($body, $this->signer()->sign($body));
+            $this->assertFalse($cacheState->isEnabled(AbstractBlock::CACHE_GROUP));
+        } finally {
+            $cacheState->setEnabled(AbstractBlock::CACHE_GROUP, $before);
+        }
     }
 
     /**

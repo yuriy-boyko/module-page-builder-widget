@@ -99,6 +99,7 @@ class WidgetElementTest extends AbstractBackendController
 
         $this->assertTrue($result['items']['w1']['error']);
         $this->assertSame('', $result['items']['w1']['html']);
+        $this->assertStringContainsString('too long to preview', $result['items']['w1']['message']);
     }
 
     /**

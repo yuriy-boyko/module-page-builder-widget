@@ -10,7 +10,7 @@ namespace MageOS\PageBuilderWidget\Model\Preview;
 class DirectiveValidator
 {
     public const MAX_ITEMS = 200;
-    public const MAX_LENGTH = 65536;
+    public const MAX_LENGTH = 1048576;
 
     /**
      * Whether the value is a single widget directive
@@ -21,8 +21,12 @@ class DirectiveValidator
     {
         return is_string($directive)
             && strlen($directive) <= self::MAX_LENGTH
-            // values with braces are url-encoded in the directive, so a widget directive contains no other brace
-            && preg_match('/^\{\{widget\s[^{}]*\}\}$/s', trim($directive)) === 1;
+            // Two braces start or end a directive: none inside. Magento url-encodes values with braces, but content
+            // saved otherwise can have single ones.
+            && preg_match(
+                '/^\{\{widget\s[^{}]*+(?:(?:\{(?!\{)|\}(?!\}))[^{}]*+)*+\}\}$/s',
+                trim($directive)
+            ) === 1;
     }
 
     /**

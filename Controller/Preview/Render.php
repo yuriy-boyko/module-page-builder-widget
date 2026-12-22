@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace MageOS\PageBuilderWidget\Controller\Preview;
 
 use Magento\Framework\App\Action\HttpPostActionInterface;
+use Magento\Framework\App\Cache\StateInterface as CacheState;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\CsrfAwareActionInterface;
 use Magento\Framework\App\Request\Http as HttpRequest;
@@ -15,6 +16,7 @@ use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Locale\ResolverInterface;
 use Magento\Framework\TranslateInterface;
 use Magento\Framework\View\DesignInterface;
+use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\Result\PageFactory;
 use Magento\Store\Model\ScopeInterface;
 use Magento\Store\Model\StoreManagerInterface;
@@ -43,6 +45,7 @@ class Render implements HttpPostActionInterface, CsrfAwareActionInterface
      * @param ScopeConfigInterface $scopeConfig
      * @param ResolverInterface $localeResolver
      * @param TranslateInterface $translate
+     * @param CacheState $cacheState
      */
     public function __construct(
         private readonly HttpRequest $request,
@@ -55,7 +58,8 @@ class Render implements HttpPostActionInterface, CsrfAwareActionInterface
         private readonly DesignInterface $design,
         private readonly ScopeConfigInterface $scopeConfig,
         private readonly ResolverInterface $localeResolver,
-        private readonly TranslateInterface $translate
+        private readonly TranslateInterface $translate,
+        private readonly CacheState $cacheState
     ) {
     }
 
@@ -78,6 +82,10 @@ class Render implements HttpPostActionInterface, CsrfAwareActionInterface
                 ->setContents($e->getMessage());
         }
 
+        // Only for this request (not saved): blocks cache what depends on the page without having it in their cache
+        // key, such as the address "Add to Cart" returns to, or the preview options. Shared with the storefront, its
+        // visitors would get the preview's version.
+        $this->cacheState->setEnabled(AbstractBlock::CACHE_GROUP, false);
         $this->batch->set($directives, (string)$payload['nonce']);
         $page = $this->pageFactory->create();
         $page->setHeader('Cache-Control', 'no-store, private', true);

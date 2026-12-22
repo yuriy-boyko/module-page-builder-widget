@@ -124,6 +124,12 @@ working.
   and the page's `lang`.
 - Previews were unstyled with "Use CSS critical path" (Stores > Configuration > Advanced > Developer): style sheets that
   a script switches on once they are loaded are switched on in the preview.
+- Previews shared the block cache with the storefront. After the preview of a product list, "Add to Cart" on a page with
+  the same list could return to the address of the preview (404). Previews don't use that cache now, so they are always
+  current too.
+- Widgets over 64 KB, or with a single brace in a value, had no preview. The limit is 1 MB now, and a refused widget gets a
+  message that says why.
+- A category with "Use Parent Category Settings" was previewed with its own custom theme.
 - The "Preview widgets as" selector offered inactive store views without a hint: they are marked now.
 - The messages of failed previews showed the storefront's URL, also an internal one, to every user of the element. Only
   the log has it now.

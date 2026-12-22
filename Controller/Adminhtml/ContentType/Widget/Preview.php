@@ -67,7 +67,13 @@ class Preview extends Action implements HttpPostActionInterface
             if ($this->validator->isValid($directive)) {
                 $directives[(string)$id] = trim($directive);
             } else {
-                $invalid[(string)$id] = ['html' => '', 'css' => [], 'js' => [], 'error' => true];
+                $invalid[(string)$id] = [
+                    'html' => '',
+                    'css' => [],
+                    'js' => [],
+                    'error' => true,
+                    'message' => (string)__('This widget is too long to preview, or its code is not valid.'),
+                ];
             }
         }
         if ($directives === []) {
