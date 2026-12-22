@@ -28,10 +28,13 @@ define([
             widgetHtmlForm: null,
             // code of the widget whose options form is loaded (or loading)
             formWidgetCode: null,
+            // code of the element's saved widget, empty when it has none or its type doesn't exist (module disabled)
+            savedWidgetCode: '',
             // number of the current opening of the element: answers to an earlier opening are ignored
             openCount: 0
         },
         loadingText: $t('The widget options are still loading. Wait a moment, then save again.'),
+        selectText: $t('Select a widget type, or close this panel to keep the widget as it was.'),
         errorText: $t('Sorry, there was an error getting requested content. Please contact the store owner.'),
 
         /**
@@ -56,6 +59,7 @@ define([
             // the form component is shared by every CMS Widget element: forget the previous element's form, so
             // nothing is built from it before this element's form is loaded
             this.formWidgetCode = null;
+            this.savedWidgetCode = '';
             this.widgetHtmlForm(null);
             this.errorMessage(null);
             this.isLoading(true);
@@ -66,6 +70,7 @@ define([
                     // the element was closed and another one opened meanwhile
                     return;
                 }
+                this.savedWidgetCode = code;
                 this.chooserOptions(options);
                 // the select shows its first option once the options are rendered: select the widget again
                 this.selectedWidgetCode(code);
@@ -104,6 +109,9 @@ define([
                 values = {},
                 current;
 
+            if (this.errorMessage() === this.selectText) {
+                this.errorMessage(null);
+            }
             this.saveIsAvailable(!!option);
             this.selectedWidgetDescription(option ? option.description : '');
             // once per selected widget: the select binding selects the same widget again on re-render, which must not
@@ -172,6 +180,12 @@ define([
 
                 return $.Deferred().reject().promise();
             }
+            if (this.savedWidgetCode && (!option || !option.type)) {
+                // "-- Please Select --" chosen: saving would keep the widget without a word
+                this.errorMessage(this.selectText);
+
+                return $.Deferred().reject().promise();
+            }
             if (!this.saveIsAvailable() || !option || !$form.length) {
                 return $.Deferred().resolve().promise();
             }
@@ -196,6 +210,7 @@ define([
                 this.errorMessage(null);
                 // the directive is the only copy of the widget: the form reads its values back from it
                 this.value(response.widgetDeclaration);
+                this.savedWidgetCode = option.code;
 
                 return response;
             }.bind(this)).fail(function () {

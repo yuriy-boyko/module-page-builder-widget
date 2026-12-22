@@ -124,6 +124,8 @@ working.
   and the page's `lang`.
 - Previews were unstyled with "Use CSS critical path" (Stores > Configuration > Advanced > Developer): style sheets that
   a script switches on once they are loaded are switched on in the preview.
+- Choosing "-- Please Select --" for an existing widget and saving kept the widget without a word. "Save" asks for a
+  widget type now. An element whose widget type doesn't exist (its module is disabled) can still be saved unchanged.
 - A preview that failed once stayed that way until the page was reloaded. It is asked for again now.
 - A widget that fails while its preview is rendered showed Magento's error text as if it were its content. The stage says
   now that the widget could not be rendered, and the log has the error and the directive.
