@@ -116,6 +116,8 @@ working.
   the products. Conditions are stored as Magento's "Insert Widget" stores them.
 - No previews ("The storefront did not return the previews") when those of one request were larger than about 1 MB, for
   example ten product lists.
+- Previews were unstyled with "Use CSS critical path" (Stores > Configuration > Advanced > Developer): style sheets that
+  a script switches on once they are loaded are switched on in the preview.
 - Saving a CMS Widget element with an empty required field below or above the visible part of the form seemed to do nothing:
   it scrolls to the first message.
 - README: the settings are under Stores > Configuration > **General** > Content Management > Page Builder CMS Widget,

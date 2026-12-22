@@ -55,12 +55,42 @@ class ResponseParser
         preg_match_all('#<link\b[^>]*>|<style\b[^>]*>.*?</style>#is', $head, $elements);
         $styles = [];
         foreach ($elements[0] as $element) {
-            if (stripos($element, '<style') === 0 || $this->isStyleLink($element)) {
+            if (stripos($element, '<style') === 0) {
                 $styles[] = $element;
+            } elseif ($this->isStyleLink($element)) {
+                $styles[] = $this->applyLoadHandler($element);
             }
         }
 
         return implode("\n", $styles);
+    }
+
+    /**
+     * The link as it is once it has loaded, without event handlers
+     *
+     * Style sheets loaded asynchronously get their final media or rel in "onload", which previews don't run: Magento's
+     * "Use CSS critical path" (`media="print" onload="this.media='all'"`), preloads (`onload="this.rel='stylesheet'"`).
+     *
+     * @param string $link
+     */
+    private function applyLoadHandler(string $link): string
+    {
+        if (preg_match('#\sonload\s*=\s*(["\'])(.*?)\1#is', $link, $onload)) {
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction -- the attribute value as the browser reads it
+            $script = html_entity_decode($onload[2], ENT_QUOTES | ENT_HTML5);
+            foreach (['media', 'rel'] as $name) {
+                if (preg_match('#\bthis\.' . $name . '\s*=\s*(["\'])(.*?)\1#', $script, $value)) {
+                    $attribute = ' ' . $name . '="' . str_replace(['&', '"'], ['&amp;', '&quot;'], $value[2]) . '"';
+                    $link = (string)preg_replace_callback(
+                        '#\s' . $name . '\s*=\s*(["\']).*?\1#is',
+                        static fn(): string => $attribute,
+                        $link
+                    );
+                }
+            }
+        }
+
+        return (string)preg_replace('#\son\w+\s*=\s*("[^"]*"|\'[^\']*\')#i', '', $link);
     }
 
     /**

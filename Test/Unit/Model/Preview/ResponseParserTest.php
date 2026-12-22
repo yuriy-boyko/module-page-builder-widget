@@ -5,6 +5,7 @@ namespace MageOS\PageBuilderWidget\Test\Unit\Model\Preview;
 
 use Magento\Framework\Exception\LocalizedException;
 use MageOS\PageBuilderWidget\Model\Preview\ResponseParser;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class ResponseParserTest extends TestCase
@@ -46,6 +47,47 @@ HTML;
         $this->assertStringNotContainsString('favicon', $result['head']);
         $this->assertSame('cms-page page-layout-1column', $result['body_class']);
         $this->assertSame('<p>Hi</p>', $result['items']['w1']['html']);
+    }
+
+    /**
+     * Style sheets that a script would switch on once loaded are switched on: previews run no scripts
+     *
+     * @param string $link
+     * @param string $expected
+     * @dataProvider asynchronousStyleProvider
+     */
+    #[DataProvider('asynchronousStyleProvider')]
+    public function testAsynchronousStylesAreApplied(string $link, string $expected): void
+    {
+        $head = (new ResponseParser())->getHeadStyles('<html><head>' . $link . '</head></html>');
+
+        $this->assertSame($expected, $head);
+    }
+
+    /**
+     * Link of the page, link of the preview
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function asynchronousStyleProvider(): iterable
+    {
+        yield 'critical path' => [
+            '<link rel="stylesheet" media="print" onload="this.onload=null;this.media=\'all\'" href="a.css">',
+            '<link rel="stylesheet" media="all" href="a.css">',
+        ];
+        yield 'critical path, escaped, with a media query' => [
+            '<link rel="stylesheet" media="print" onload="this.onload=null;this.media=&#039;screen and '
+                . '(min-width: 768px)&#039;" href="b.css">',
+            '<link rel="stylesheet" media="screen and (min-width: 768px)" href="b.css">',
+        ];
+        yield 'preload' => [
+            '<link rel="preload" as="style" onload="this.onload=null;this.rel=\'stylesheet\'" href="c.css">',
+            '<link rel="stylesheet" as="style" href="c.css">',
+        ];
+        yield 'print styles stay print styles' => [
+            '<link rel="stylesheet" media="print" href="print.css">',
+            '<link rel="stylesheet" media="print" href="print.css">',
+        ];
     }
 
     /**
