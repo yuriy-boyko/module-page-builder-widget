@@ -5,7 +5,11 @@
  * The iframe is as wide as the page the widget would be on (the stage, or Page Builder's mobile width), the widget
  * inside it as wide as the element, and the rest is clipped: a widget in a narrow column gets the breakpoint of the
  * page, as on the storefront. The iframe ignores the mouse, so Page Builder's toolbar, editing and drag and drop work
- * over it. Scripts don't run unless the widget declares preview JS.
+ * over it.
+ *
+ * Scripts don't run unless the widget declares preview JS. Such a preview is isolated: its iframe has an origin of its
+ * own, so neither the script nor the widget's HTML can reach the admin page or its session. The admin can't look into
+ * it either, so a small script in it (SIZE_SCRIPT) reports the widget's height and takes the width as messages.
  */
 define([
     'underscore',
@@ -13,6 +17,47 @@ define([
     'MageOS_PageBuilderWidget/js/preview/frames'
 ], function (_, Config, previewFrames) {
     'use strict';
+
+    // highest preview an isolated iframe may ask for: its messages can come from any script of the widget
+    var MAX_ISOLATED_HEIGHT = 50000,
+        SIZE_SCRIPT = '<script>(' + function () {
+            var content = null;
+
+            /**
+             * Tells the admin the height of the widget
+             */
+            function report() {
+                if (content) {
+                    window.parent.postMessage({
+                        mageosPbwHeight: Math.ceil(content.getBoundingClientRect().height)
+                    }, '*');
+                }
+            }
+
+            window.addEventListener('message', function (event) {
+                if (event.source === window.parent && content && event.data &&
+                    typeof event.data.mageosPbwWidth === 'number') {
+                    content.style.width = event.data.mageosPbwWidth + 'px';
+                    report();
+                }
+            });
+            document.addEventListener('DOMContentLoaded', function () {
+                content = document.querySelector('.mageos-pbw-preview-content');
+                report();
+                if (content && window.ResizeObserver) {
+                    new window.ResizeObserver(report).observe(content);
+                }
+            });
+            window.addEventListener('load', report);
+        } + ')();</script>';
+
+    /**
+     * @param {Object} item preview of the widget
+     * @returns {Boolean} whether the preview runs scripts, in an iframe with an origin of its own
+     */
+    function isIsolated(item) {
+        return !!(item.js && item.js.length);
+    }
 
     /**
      * @param {String} value
@@ -36,7 +81,7 @@ define([
                 return '<script src="' + escapeAttr(url) + '"></script>';
             }).join('');
 
-        return '<!DOCTYPE html><html><head><meta charset="utf-8">' +
+        return '<!DOCTYPE html><html><head><meta charset="utf-8">' + (isIsolated(item) ? SIZE_SCRIPT : '') +
             (data.baseUrl ? '<base href="' + escapeAttr(data.baseUrl) + '" target="_blank">' : '') +
             data.head + css +
             '<style>html,body{background:transparent}html{scrollbar-gutter:auto!important}' +
@@ -142,28 +187,61 @@ define([
             wrapper = document.createElement('div'),
             empty = document.createElement('div'),
             iframe = document.createElement('iframe'),
+            isolated = isIsolated(data.item),
             elementWidth = Math.min(innerWidth(container), host.clientWidth || Infinity),
             contentWidth = elementWidth,
             scale = 1,
-            height = 0,
+            height = -1,
             contentObserver = null,
             containerObserver,
             destroyed = false;
 
         /**
          * Height of the element = height of the widget
+         *
+         * @param {Number} newHeight
          */
-        function fitHeight() {
-            var doc = iframe.contentDocument,
-                content = doc ? doc.querySelector('.mageos-pbw-preview-content') : null,
-                newHeight = content ? Math.ceil(content.getBoundingClientRect().height) : 0;
-
+        function setHeight(newHeight) {
             // set only when it changes: setting it always would make the observers loop
             if (newHeight !== height) {
                 height = newHeight;
                 iframe.style.height = height + 'px';
                 wrapper.style.height = Math.ceil(height * scale) + 'px';
                 empty.style.display = height ? 'none' : '';
+            }
+        }
+
+        /**
+         * Reads the height of the widget (not possible in an isolated preview, which reports it: onMessage)
+         */
+        function fitHeight() {
+            var doc = iframe.contentDocument,
+                content = doc ? doc.querySelector('.mageos-pbw-preview-content') : null;
+
+            setHeight(content ? Math.ceil(content.getBoundingClientRect().height) : 0);
+        }
+
+        /**
+         * The height an isolated preview reports. Any script of the widget can send messages: only a number is taken.
+         *
+         * @param {MessageEvent} event
+         */
+        function onMessage(event) {
+            var reported = event.source && event.source === iframe.contentWindow && event.data ?
+                event.data.mageosPbwHeight : null;
+
+            if (!destroyed && typeof reported === 'number' && reported >= 0) {
+                setHeight(Math.min(Math.ceil(reported), MAX_ISOLATED_HEIGHT));
+            }
+        }
+
+        /**
+         * Gives an isolated preview the width of the widget; it answers with the height
+         */
+        function sendWidth() {
+            if (iframe.contentWindow) {
+                // "*": an isolated iframe has no origin to name
+                iframe.contentWindow.postMessage({mageosPbwWidth: contentWidth}, '*');
             }
         }
 
@@ -190,13 +268,24 @@ define([
          */
         function layout() {
             var doc = iframe.contentDocument,
-                content = doc ? doc.querySelector('.mageos-pbw-preview-content') : null;
+                content = doc ? doc.querySelector('.mageos-pbw-preview-content') : null,
+                reported = height;
 
             if (destroyed || !host.isConnected) {
                 return;
             }
             elementWidth = Math.min(innerWidth(container), host.clientWidth || Infinity);
             applyWidths();
+            if (isolated) {
+                if (reported >= 0) {
+                    // the scale may have changed
+                    height = -1;
+                    setHeight(reported);
+                }
+                sendWidth();
+
+                return;
+            }
             if (content) {
                 content.style.width = contentWidth + 'px';
             }
@@ -208,8 +297,8 @@ define([
         // inline: the clipping must not depend on the admin theme's compiled styles
         wrapper.style.cssText = 'position:relative;overflow:hidden;max-width:100%;';
         iframe.style.cssText = 'position:absolute;top:0;left:0;border:0;display:block;pointer-events:none;';
-        iframe.setAttribute('sandbox', data.item.js && data.item.js.length ?
-            'allow-same-origin allow-scripts' : 'allow-same-origin');
+        // never both: a preview that runs scripts with the admin's origin could act as the admin user
+        iframe.setAttribute('sandbox', isolated ? 'allow-scripts' : 'allow-same-origin');
         iframe.setAttribute('tabindex', '-1');
         iframe.setAttribute('aria-hidden', 'true');
         iframe.setAttribute('title', '');
@@ -217,6 +306,14 @@ define([
             var doc = iframe.contentDocument,
                 content = doc ? doc.querySelector('.mageos-pbw-preview-content') : null;
 
+            // srcdoc: not the empty document an iframe starts with
+            if (isolated && !destroyed && iframe.srcdoc) {
+                if (height < 0) {
+                    // nothing reported (yet): show the note instead of an empty element
+                    setHeight(0);
+                }
+                sendWidth();
+            }
             if (!content || destroyed) {
                 return;
             }
@@ -227,6 +324,9 @@ define([
                 contentObserver.observe(content);
             }
         });
+        if (isolated) {
+            window.addEventListener('message', onMessage);
+        }
         wrapper.appendChild(iframe);
         empty.className = 'pagebuilder-block-placeholder mageos-pbw-preview-empty';
         empty.style.display = 'none';
@@ -250,6 +350,7 @@ define([
              */
             destroy: function () {
                 destroyed = true;
+                window.removeEventListener('message', onMessage);
                 if (contentObserver) {
                     contentObserver.disconnect();
                 }

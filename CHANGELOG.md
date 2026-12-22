@@ -109,6 +109,9 @@ working.
 - README sections "Compatibility", "Configuration", "Troubleshooting", "Tests" and "Security".
 
 ### Fixed
+- Security: the preview of a widget with preview `js` ran its scripts, and any inline script in the widget's HTML, with
+  the admin's origin and session. Its iframe now has an origin of its own (`sandbox="allow-scripts"`) and is sized by
+  messages. A preview script can no longer use `localStorage`, `sessionStorage` or cookies.
 - A double quote in a product condition (`5" pipe`) broke the saved widget: the storefront showed an error instead of
   the products. Conditions are stored as Magento's "Insert Widget" stores them.
 - No previews ("The storefront did not return the previews") when those of one request were larger than about 1 MB, for

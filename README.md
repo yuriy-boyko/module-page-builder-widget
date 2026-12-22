@@ -153,11 +153,10 @@ its scripts to show something) can declare preview options. They are the data of
 - `css`: a style sheet added to the widget's preview (a static file of the storefront theme).
 - `js`: a script (static file, plain JavaScript) added to the widget's preview; the preview iframe of a widget with
   `js` runs scripts. A RequireJS module name (`Vendor_Module/js/file`) is read as `Vendor_Module::js/file.js`.
-  **Security:** such an iframe runs scripts *and* has the admin's origin (`sandbox="allow-scripts allow-same-origin"`,
-  needed to size it), so the script and every inline script of the widget's HTML run with the admin user's session:
-  they can read the admin page and send requests as that user. Declare `js` only for your module's own code, and only
-  for a widget whose template never prints unescaped content (texts, product data, anything editors or customers
-  type). Widgets without `js` are not affected: their previews run no scripts.
+  The iframe is isolated (`sandbox="allow-scripts"`, an origin of its own): neither the script nor inline scripts in
+  the widget's HTML can reach the admin page or the admin user's session. For the same reason `localStorage`,
+  `sessionStorage` and cookies are not available to the script (using them throws an error), and fonts from the store
+  need an `Access-Control-Allow-Origin` header.
 - `block`: the block class used in the stage instead of the widget's class.
 - `arguments`: data added to the block (strings, or arrays of strings).
 - `objects`: data added to the block as objects: each item names a class (a view model, for example) that is created.
