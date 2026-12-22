@@ -17,6 +17,8 @@ use Psr\Log\LoggerInterface;
  * Sends a preview batch from the admin to the storefront of a store view (signed, see RequestSigner) and returns the
  * rendered previews. The storefront renders them as a genuine storefront request: its URLs, its configuration and
  * its caches.
+ *
+ * The error messages are shown in the stage and don't name the URL, which can be an internal one: the log has it.
  */
 class StorefrontClient
 {
@@ -88,16 +90,16 @@ class StorefrontClient
                 . $this->describe($directives)
             );
             if ($this->wasSent($e)) {
-                throw new BatchFailedException(__('The storefront gave no answer in time (%1).', $url));
+                throw new BatchFailedException(__('The storefront gave no answer in time.'));
             }
-            throw new LocalizedException(__('The storefront could not be reached (%1).', $url));
+            throw new LocalizedException(__('The storefront could not be reached.'));
         }
         if ($response->getStatusCode() !== 200) {
             $this->logger->warning(
                 'MageOS_PageBuilderWidget: preview request to ' . $url . ' answered HTTP ' . $response->getStatusCode()
                 . $this->describe($directives)
             );
-            $message = __('The storefront answered with HTTP %1 (%2).', $response->getStatusCode(), $url);
+            $message = __('The storefront answered with HTTP %1.', $response->getStatusCode());
             throw in_array($response->getStatusCode(), self::RENDERING_FAILED, true)
                 ? new BatchFailedException($message)
                 : new LocalizedException($message);

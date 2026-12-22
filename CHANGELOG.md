@@ -124,6 +124,9 @@ working.
   and the page's `lang`.
 - Previews were unstyled with "Use CSS critical path" (Stores > Configuration > Advanced > Developer): style sheets that
   a script switches on once they are loaded are switched on in the preview.
+- The "Preview widgets as" selector offered inactive store views without a hint: they are marked now.
+- The messages of failed previews showed the storefront's URL, also an internal one, to every user of the element. Only
+  the log has it now.
 - One widget that stops the storefront page (fatal error, `exit`) or is too slow left up to 50 elements without a preview.
   The stage asks again for parts of the batch, so only that element has none, and the log names its directive.
 - Other admin requests of the same user waited while previews were rendered (session lock).

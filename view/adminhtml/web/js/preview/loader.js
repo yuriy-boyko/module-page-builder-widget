@@ -119,7 +119,7 @@ define([
         var queue = queues[queueKey];
 
         delete queues[queueKey];
-        _.each(_.chunk ? _.chunk(_.keys(queue.items), MAX_BATCH) : [_.keys(queue.items)], function (ids) {
+        _.each(_.chunk(_.keys(queue.items), MAX_BATCH), function (ids) {
             send(queue, ids, {count: 0, parts: [], message: ''});
         });
     }

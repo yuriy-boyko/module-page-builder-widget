@@ -38,10 +38,10 @@ class PreviewConfig implements ProviderInterface
                 continue;
             }
             foreach ($website->getStores() as $store) {
+                $label = $website->getName() . ' / ' . $store->getName();
                 $stores[] = [
                     'value' => (int)$store->getId(),
-                    'label' => $website->getName() . ' / ' . $store->getName(),
-                    'active' => (bool)$store->getIsActive(),
+                    'label' => $store->getIsActive() ? $label : (string)__('%1 (inactive)', $label),
                 ];
             }
         }

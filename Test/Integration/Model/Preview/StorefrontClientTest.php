@@ -74,6 +74,7 @@ class StorefrontClientTest extends TestCase
             $this->fail('No exception');
         } catch (LocalizedException $e) {
             $this->assertSame($isBatchFailure, $e instanceof BatchFailedException);
+            $this->assertStringNotContainsString('://', $e->getMessage(), 'the URL is only in the log');
         }
     }
 }
